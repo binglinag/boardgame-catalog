@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { uploadGameImage } from "@/app/actions/upload";
 
 const inputCls =
-  "r-input w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 " +
-  "bg-gray-50/80 dark:bg-gray-700/40 text-gray-900 dark:text-white " +
-  "placeholder:text-gray-400 dark:placeholder:text-gray-500 text-sm " +
-  "focus:ring-2 focus:ring-violet-500/25 focus:border-violet-300 dark:focus:border-violet-600 " +
-  "outline-none transition-all";
+  "r-input w-full px-3.5 py-2.5 rounded-xl border border-line dark:border-gray-600 " +
+  "bg-white dark:bg-gray-800 text-ink dark:text-gray-100 " +
+  "placeholder:text-ink-3 dark:placeholder:text-gray-500 text-[12.5px] " +
+  "focus:ring-2 focus:ring-accent-600/15 focus:border-accent-500 " +
+  "outline-none transition-colors";
 
 interface Props {
   /** 当前图片 URL */
@@ -94,7 +94,7 @@ export default function ImageUploader({
   return (
     <div className="space-y-2.5">
       {value && (
-        <div className="relative w-28 aspect-[4/5] rounded-xl overflow-hidden border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/30">
+        <div className="relative w-28 aspect-[4/5] rounded-xl overflow-hidden border border-line dark:border-gray-600 bg-paper-deep dark:bg-gray-700/30">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={value} alt="封面预览" className="w-full h-full object-cover" />
           <button
@@ -123,27 +123,27 @@ export default function ImageUploader({
           const file = e.dataTransfer.files?.[0];
           if (file) void handleFile(file);
         }}
-        className={`cursor-pointer rounded-xl border-2 border-dashed px-4 py-5 text-center transition-all duration-200 ${
+        className={`cursor-pointer rounded-xl border-2 border-dashed px-4 py-5 text-center transition-colors ${
           dragging
-            ? "border-violet-400 bg-violet-50/70 dark:bg-violet-900/20"
-            : "border-gray-200 dark:border-gray-600 hover:border-violet-300 dark:hover:border-violet-700/50 hover:bg-violet-50/40 dark:hover:bg-violet-900/10"
+            ? "border-accent-400 bg-accent-50/70 dark:bg-accent-900/20"
+            : "border-line dark:border-gray-600 hover:border-accent-400 hover:bg-accent-50/40 dark:hover:bg-accent-900/10"
         } ${uploading ? "opacity-70 cursor-wait" : ""}`}
       >
         {uploading ? (
-          <p className="text-sm text-violet-600 dark:text-violet-400">
-            <span className="inline-block w-3.5 h-3.5 mr-1.5 align-[-2px] border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
+          <p className="text-[12.5px] text-accent-700 dark:text-accent-300">
+            <span className="inline-block w-3.5 h-3.5 mr-1.5 align-[-2px] border-2 border-accent-600 border-t-transparent rounded-full animate-spin" />
             上传中...
           </p>
         ) : (
           <>
-            <p className="text-sm text-gray-600 dark:text-gray-300">
+            <p className="text-[12.5px] text-ink-2 dark:text-gray-300">
               点击选择图片 · 拖拽到这里 · 或直接{" "}
-              <kbd className="px-1.5 py-0.5 rounded border border-gray-300 dark:border-gray-600 text-[11px]">
+              <kbd className="px-1.5 py-0.5 rounded border border-line dark:border-gray-600 text-[11px]">
                 Ctrl+V
               </kbd>{" "}
               粘贴
             </p>
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+            <p className="text-[11px] text-ink-3 dark:text-gray-500 mt-1">
               支持 JPG / PNG / WebP / GIF，单张 3MB 以内
             </p>
           </>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CustomSelect from "./custom-select";
 import ImageUploader from "./image-uploader";
+import MultiImageUploader from "./multi-image-uploader";
 import TagPicker from "./tag-picker";
 import { createGame } from "@/app/actions/games";
 import type { FieldDef } from "@/lib/notion-fields";
@@ -130,9 +131,29 @@ export default function GameCreateForm({ fields }: { fields: FieldDef[] }) {
       );
     }
 
+    // 其余 files 列（相关图片等）：多图上传，可拖拽/多选，也保留粘贴外链
+    if (f.type === "files") {
+      return (
+        <div key={f.name} className="sm:col-span-2">
+          <label className="block text-[11.5px] text-ink-2 dark:text-gray-400 mb-1.5">
+            {f.name}
+          </label>
+          <MultiImageUploader
+            urls={String(values[f.name] ?? "")
+              .split(/[\n,]+/)
+              .map((s) => s.trim())
+              .filter(Boolean)}
+            onChange={(list) => setValue(f.name, list.join("\n"))}
+            password={password}
+            nameHint="gallery"
+          />
+        </div>
+      );
+    }
+
     const isLong =
       f.type === "rich_text" && LONG_TEXT_HINTS.some((k) => f.name.includes(k));
-    const full = f.type === "title" || isLong || f.type === "files" || f.type === "multi_select";
+    const full = f.type === "title" || isLong || f.type === "multi_select";
 
     return (
       <div key={f.name} className={full ? "sm:col-span-2" : ""}>
@@ -145,20 +166,13 @@ export default function GameCreateForm({ fields }: { fields: FieldDef[] }) {
           f.type === "rich_text" ||
           f.type === "url" ||
           f.type === "number" ||
-          f.type === "files" ||
           f.type === "date") &&
-          (isLong || f.type === "files" ? (
+          (isLong ? (
             <textarea
               value={(values[f.name] as string) ?? ""}
               onChange={(e) => setValue(f.name, e.target.value)}
               className={`${inputCls} resize-y min-h-[88px]`}
-              placeholder={
-                f.type === "files"
-                  ? "图片直链 URL（多个用换行分隔）"
-                  : isLong
-                    ? "写点什么..."
-                    : ""
-              }
+              placeholder={isLong ? "写点什么..." : ""}
             />
           ) : (
             <input

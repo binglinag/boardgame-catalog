@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { updateGame } from "@/app/actions/games";
 import TagPicker from "./tag-picker";
+import MultiImageUploader from "./multi-image-uploader";
 import {
   GAME_STATUS_OPTIONS,
   type BoardGame,
@@ -316,7 +317,7 @@ export default function GameEditor({ game, allTags }: { game: BoardGame; allTags
       </Section>
 
       {/* 图片 */}
-      <Section title="图片" desc="填写图片直链 URL，支持 BGG 图床、Vercel Blob 等">
+      <Section title="图片" desc="封面图填直链 URL；相关图片可以直接上传，也能粘外链">
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_140px] gap-4 items-start">
           <div className="space-y-4">
             <Field label="封面图 URL">
@@ -328,12 +329,15 @@ export default function GameEditor({ game, allTags }: { game: BoardGame; allTags
                 placeholder="https://..."
               />
             </Field>
-            <Field label="相关图片 URL" hint="每行一个">
-              <textarea
-                value={form.extraImages}
-                onChange={(e) => set("extraImages", e.target.value)}
-                className={`${inputCls} resize-y min-h-[88px] font-mono text-xs`}
-                placeholder={"https://...\nhttps://..."}
+            <Field label="相关图片" hint="可直接上传，也可粘贴外链">
+              <MultiImageUploader
+                urls={form.extraImages
+                  .split(/[\n,]+/)
+                  .map((s) => s.trim())
+                  .filter(Boolean)}
+                onChange={(list) => set("extraImages", list.join("\n"))}
+                password={password}
+                nameHint="gallery"
               />
             </Field>
           </div>
