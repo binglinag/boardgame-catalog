@@ -8,7 +8,7 @@ export default function AddGameButton() {
   return (
     <Link
       href="/new"
-      className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-md
+      className="r-icon-btn w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-md
         border border-line dark:border-gray-700
         text-ink-2 dark:text-gray-400
         hover:border-line-strong hover:text-accent-700
