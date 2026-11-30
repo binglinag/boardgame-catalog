@@ -20,6 +20,8 @@ export default function GameDetail({ game, sessions, allPlayers }: Props) {
   const lastPlayed = formatDay(sessions[0]?.date);
   const bggId = bggIdOf(game.bggUrl);
   const addedOn = formatDay(game.createdTime);
+  // 只有「已收藏」才盖收藏印；想玩、已玩过、不好玩都没有实物在手
+  const isCollected = game.status.includes("已收藏");
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       {/* 返回按钮 */}
@@ -78,8 +80,9 @@ export default function GameDetail({ game, sessions, allPlayers }: Props) {
             </div>
           )}
 
-          {/* 收藏印：编号存在才盖，压在封面右下角内侧 */}
-          {game.number !== null && (
+          {/* 收藏印：只有真的收藏了才盖。想玩 / 已玩过 / 不好玩 这几类没有实物在手，
+              盖「壮壮收藏」名不副实 */}
+          {isCollected && (
             <span className="book-seal right-3 bottom-3" aria-hidden="true">
               <i>壮</i>
               <i>壮</i>
