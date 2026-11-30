@@ -78,9 +78,9 @@ export default function GameDetail({ game, sessions, allPlayers }: Props) {
             </div>
           )}
 
-          {/* 收藏印：编号存在才盖，压在封面右下角 */}
+          {/* 收藏印：编号存在才盖，压在封面右下角内侧 */}
           {game.number !== null && (
-            <span className="book-seal right-2 bottom-2 sm:-right-3.5 sm:-bottom-3.5" aria-hidden="true">
+            <span className="book-seal right-3 bottom-3" aria-hidden="true">
               <i>壮</i>
               <i>壮</i>
               <i>收</i>
