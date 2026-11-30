@@ -553,7 +553,7 @@
   display: none;
 }
 
-/* 藏书印：毡布是深底，默认的浅纸底在这里要更实一点，边框换成印章红 */
+/* 收藏印：毡布是深底，默认的浅纸底在这里要更实一点，边框换成印章红 */
 [data-skin="retro"] .book-seal {
   background:
     radial-gradient(circle at 28% 16%, rgba(168, 50, 43, 0.10), transparent 58%),
@@ -578,7 +578,7 @@
   background: linear-gradient(to bottom, rgba(250, 247, 239, 0.5), transparent);
 }
 
-/* 藏书票里的编号：砖红压在毡布上没有对比度，用米白 */
+/* 页脚编号：砖红压在毡布上没有对比度，用米白 */
 [data-skin="retro"] .colophon-no {
   color: var(--paper) !important;
 }

@@ -57,7 +57,7 @@ export default function GameDetail({ game, sessions, allPlayers }: Props) {
 
         {/* 左侧：封面图
             self-start 必须留着：默认 grid 会把这一列拉伸到整行高度，
-            藏书印是相对它 bottom 定位的，一拉伸就跑到封面下面的空白里 */}
+            收藏印是相对它 bottom 定位的，一拉伸就跑到封面下面的空白里 */}
         <div className="animate-scale-in relative self-start">
           {game.coverUrl ? (
             <div className="relative aspect-[4/5] w-full">
@@ -78,13 +78,13 @@ export default function GameDetail({ game, sessions, allPlayers }: Props) {
             </div>
           )}
 
-          {/* 藏书印：编号存在才盖，压在封面右下角 */}
+          {/* 收藏印：编号存在才盖，压在封面右下角 */}
           {game.number !== null && (
             <span className="book-seal right-2 bottom-2 sm:-right-3.5 sm:-bottom-3.5" aria-hidden="true">
               <i>壮</i>
               <i>壮</i>
+              <i>收</i>
               <i>藏</i>
-              <i>书</i>
             </span>
           )}
         </div>
@@ -264,7 +264,7 @@ export default function GameDetail({ game, sessions, allPlayers }: Props) {
               </div>
             </div>
           )}
-          {/* 页脚藏书票：编号 / 录入 / 最后游玩 / 数据来源 */}
+          {/* 页脚信息条：编号 / 录入 / 最后游玩 / 数据来源 */}
           <div className="r-on-felt-sub mt-10 pt-3.5 border-t border-line dark:border-gray-700
             flex flex-wrap gap-x-5 gap-y-1 font-mono text-[10.5px] tracking-wide text-ink-3 dark:text-gray-500">
             {game.number !== null && (
