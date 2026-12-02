@@ -19,6 +19,12 @@ interface Props {
   password: string;
   /** 文件名提示，最终存成 covers/{nameHint}-xxx.jpg */
   nameHint?: string;
+  /**
+   * 不显示内置的预览缩略图
+   * 编辑页右侧已经有一张大预览，再放一个小图就重复了；
+   * 这种情况下"移除封面"由调用方自己给入口
+   */
+  hidePreview?: boolean;
 }
 
 /**
@@ -30,6 +36,7 @@ export default function ImageUploader({
   onChange,
   password,
   nameHint = "cover",
+  hidePreview = false,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -93,7 +100,7 @@ export default function ImageUploader({
 
   return (
     <div className="space-y-2.5">
-      {value && (
+      {value && !hidePreview && (
         <div className="relative w-28 aspect-[4/5] rounded-xl overflow-hidden border border-line dark:border-gray-600 bg-paper-deep dark:bg-gray-700/30">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={value} alt="封面预览" className="w-full h-full object-cover" />

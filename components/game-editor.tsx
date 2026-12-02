@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { updateGame } from "@/app/actions/games";
 import TagPicker from "./tag-picker";
+import ImageUploader from "./image-uploader";
 import MultiImageUploader from "./multi-image-uploader";
 import {
   GAME_STATUS_OPTIONS,
@@ -317,17 +318,26 @@ export default function GameEditor({ game, allTags }: { game: BoardGame; allTags
       </Section>
 
       {/* 图片 */}
-      <Section title="图片" desc="封面图填直链 URL；相关图片可以直接上传，也能粘外链">
+      <Section title="图片" desc="封面与相关图片都可以直接上传，也能粘外链">
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_140px] gap-4 items-start">
           <div className="space-y-4">
-            <Field label="封面图 URL">
-              <input
-                type="url"
+            <Field label="封面图">
+              <ImageUploader
                 value={form.coverUrl}
-                onChange={(e) => set("coverUrl", e.target.value)}
-                className={inputCls}
-                placeholder="https://..."
+                onChange={(url) => set("coverUrl", url)}
+                password={password}
+                nameHint="cover"
+                hidePreview
               />
+              {form.coverUrl && (
+                <button
+                  type="button"
+                  onClick={() => set("coverUrl", "")}
+                  className="mt-2 text-[11.5px] text-ink-3 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                >
+                  移除封面
+                </button>
+              )}
             </Field>
             <Field label="相关图片" hint="可直接上传，也可粘贴外链">
               <MultiImageUploader
