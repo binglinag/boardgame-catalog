@@ -265,31 +265,47 @@ export default function PlayerLeaderboard({
         </div>
       )}
 
-      {/* 底部：跳转到对局记录。选中玩家时带着 id 过去，那边自动接着筛选 */}
+      {/* 底部：跳转到对局记录 / 玩过的桌游。选中玩家时带着 id 过去，那边自动接着筛选 */}
       <div className="mt-5 flex items-center justify-between gap-3 flex-wrap">
         <p className="text-[11.5px] text-ink-3 dark:text-gray-500">
           {selected.size > 0
             ? `当前统计范围 ${scopedSessions.length} 场对局`
             : `共 ${totalSessions} 场对局`}
         </p>
-        <Link
-          href={
-            selected.size > 0
-              ? `/sessions?players=${[...selected].join(",")}`
-              : "/sessions"
-          }
-          className="r-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-line-strong dark:border-gray-600
-            text-[12.5px] text-ink-2 dark:text-gray-400
-            hover:border-accent-500 hover:text-accent-700
-            dark:hover:border-accent-600 dark:hover:text-accent-300
-            transition-colors"
-        >
-          {selected.size > 0 ? "浏览这批对局" : "浏览所有对局"}
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-            <path d="M5 12h14" />
-            <path d="M13 6l6 6-6 6" />
-          </svg>
-        </Link>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Link
+            href={
+              selected.size > 0
+                ? `/played?players=${[...selected].join(",")}`
+                : "/played"
+            }
+            className="r-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-line-strong dark:border-gray-600
+              text-[12.5px] text-ink-2 dark:text-gray-400
+              hover:border-accent-500 hover:text-accent-700
+              dark:hover:border-accent-600 dark:hover:text-accent-300
+              transition-colors"
+          >
+            玩过的桌游
+          </Link>
+          <Link
+            href={
+              selected.size > 0
+                ? `/sessions?players=${[...selected].join(",")}`
+                : "/sessions"
+            }
+            className="r-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-line-strong dark:border-gray-600
+              text-[12.5px] text-ink-2 dark:text-gray-400
+              hover:border-accent-500 hover:text-accent-700
+              dark:hover:border-accent-600 dark:hover:text-accent-300
+              transition-colors"
+          >
+            {selected.size > 0 ? "这批对局" : "所有对局"}
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+              <path d="M5 12h14" />
+              <path d="M13 6l6 6-6 6" />
+            </svg>
+          </Link>
+        </div>
       </div>
     </div>
   );

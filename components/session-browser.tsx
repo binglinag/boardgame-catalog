@@ -135,6 +135,27 @@ export default function SessionBrowser({
           ))}
         </div>
       )}
+
+      <div className="mt-6 flex justify-end">
+        <Link
+          href={
+            selected.size > 0
+              ? `/played?players=${[...selected].join(",")}`
+              : "/played"
+          }
+          className="r-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-line-strong dark:border-gray-600
+            text-[12.5px] text-ink-2 dark:text-gray-400
+            hover:border-accent-500 hover:text-accent-700
+            dark:hover:border-accent-600 dark:hover:text-accent-300
+            transition-colors"
+        >
+          看玩过的桌游
+          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+            <path d="M5 12h14" />
+            <path d="M13 6l6 6-6 6" />
+          </svg>
+        </Link>
+      </div>
     </div>
   );
 }
