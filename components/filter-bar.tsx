@@ -103,150 +103,209 @@ export default function FilterBar({
   onStatusChange, onTagChange, onPlayerCountChange, onBestPlayerCountChange,
   onWeightChange, onSortChange,
 }: FilterBarProps) {
-  // 移动端默认折叠，桌面端始终展开（由 sm: 断点控制，不依赖此状态）
+  // 默认收起：五行筛选常年展开会吃掉半屏，而大部分人多数时候只是浏览
   const [expanded, setExpanded] = useState(false);
-
-  const activeCount =
-    (status !== "全部" ? 1 : 0) +
-    (playerCount !== "全部" ? 1 : 0) +
-    (bestPlayerCount !== "全部" ? 1 : 0) +
-    (weightFilter !== "全部" ? 1 : 0) +
-    (tag !== null ? 1 : 0);
 
   const sortLabel = SORT_OPTIONS.find((o) => o.value === sortBy)?.label ?? "评分";
 
+  // 生效中的条件，收起来时用 chips 回显，免得列表被过滤了却看不出原因
+  const activeFilters: Array<{ key: string; label: string; clear: () => void }> = [];
+  if (status !== "全部") {
+    activeFilters.push({ key: "status", label: `状态：${status}`, clear: () => onStatusChange("全部") });
+  }
+  if (playerCount !== "全部") {
+    activeFilters.push({ key: "players", label: `人数：${playerCount}人`, clear: () => onPlayerCountChange("全部") });
+  }
+  if (bestPlayerCount !== "全部") {
+    activeFilters.push({ key: "best", label: `最佳：${bestPlayerCount}人`, clear: () => onBestPlayerCountChange("全部") });
+  }
+  if (weightFilter !== "全部") {
+    const tier = WEIGHT_TIERS.find((t) => t.value === weightFilter);
+    activeFilters.push({
+      key: "weight",
+      label: `重度：${tier?.label ?? weightFilter}`,
+      clear: () => onWeightChange("全部"),
+    });
+  }
+  if (tag !== null) {
+    activeFilters.push({ key: "tag", label: `标签：${tag}`, clear: () => onTagChange(null) });
+  }
+
+  const activeCount = activeFilters.length;
+
+  function clearAll() {
+    onStatusChange("全部");
+    onPlayerCountChange("全部");
+    onBestPlayerCountChange("全部");
+    onWeightChange("全部");
+    onTagChange(null);
+  }
+
   return (
-    <div className="flex flex-col gap-3">
-      {/* 移动端折叠开关（桌面端隐藏） */}
-      <button
-        type="button"
-        onClick={() => setExpanded((v) => !v)}
-        aria-expanded={expanded}
-        className="sm:hidden w-full flex items-center justify-between gap-3
-          px-3 py-2 rounded-md text-[13px]
-          bg-white dark:bg-gray-800 border border-line dark:border-gray-700
-          text-ink-2 dark:text-gray-300"
-      >
-        <span className="flex items-center gap-2">
-          <svg
-            className="w-4 h-4 text-ink-3 dark:text-gray-500"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.7}
-            strokeLinecap="round"
-            viewBox="0 0 24 24"
-          >
+    <div className="flex flex-col gap-2.5">
+      {/* 顶栏：筛选开关 + 生效条件 + 排序，收起时只留这一行 */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="r-chip-sm inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded
+            text-[12.5px] border border-line-strong dark:border-gray-600
+            text-ink-2 dark:text-gray-300
+            hover:border-accent-500 hover:text-accent-700 dark:hover:text-accent-300
+            transition-colors"
+        >
+          <svg className="w-3.5 h-3.5 text-ink-3 dark:text-gray-500" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" viewBox="0 0 24 24">
             <path d="M3 6h18M7 12h10M10 18h4" />
           </svg>
           筛选
           {activeCount > 0 && (
-            <span className="min-w-[17px] h-[17px] px-1 inline-flex items-center justify-center
-              rounded bg-accent-600 text-white text-[10.5px] leading-none tnum">
+            <span className="min-w-[16px] h-4 px-1 inline-flex items-center justify-center
+              rounded bg-accent-600 text-white text-[10px] leading-none tnum">
               {activeCount}
             </span>
           )}
-        </span>
-
-        <span className="flex items-center gap-1.5 text-[11px] text-ink-3 dark:text-gray-500">
-          按{sortLabel}排序
           <svg
-            className={`w-4 h-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
+            className={`w-3.5 h-3.5 transition-transform duration-150 ${expanded ? "rotate-180" : ""}`}
             fill="none"
             stroke="currentColor"
-            strokeWidth={1.7}
+            strokeWidth={2}
             strokeLinecap="round"
             viewBox="0 0 24 24"
           >
             <path d="M6 9l6 6 6-6" />
           </svg>
-        </span>
-      </button>
+        </button>
 
-      {/* 筛选主体：移动端按展开状态显隐，桌面端常显 */}
-      <div className={`${expanded ? "flex" : "hidden"} sm:flex flex-col gap-2.5`}>
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-2.5 flex-1 min-w-0">
-            <FilterRow label="状态">
-              {STATUS_OPTIONS.map((s) => (
-                <ChipButton key={s} active={status === s} onClick={() => onStatusChange(s)}>
-                  {s}
-                </ChipButton>
-              ))}
-            </FilterRow>
-
-            <FilterRow label="人数">
-              {PLAYER_COUNT_OPTIONS.map((opt) => (
-                <ChipButton
-                  key={opt.label}
-                  active={playerCount === opt.value}
-                  onClick={() => onPlayerCountChange(opt.value)}
-                >
-                  {opt.label}
-                </ChipButton>
-              ))}
-            </FilterRow>
-
-            <FilterRow label="最佳">
-              {BEST_COUNT_OPTIONS.map((opt) => (
-                <ChipButton
-                  key={`best-${opt.label}`}
-                  active={bestPlayerCount === opt.value}
-                  onClick={() => onBestPlayerCountChange(opt.value)}
-                >
-                  {opt.label}
-                </ChipButton>
-              ))}
-            </FilterRow>
-
-            <FilterRow label="重度">
-              <ChipButton
-                active={weightFilter === "全部"}
-                onClick={() => onWeightChange("全部")}
+        {/* 收起时把生效条件摊开，点 × 直接去掉 */}
+        {!expanded &&
+          activeFilters.map((f) => (
+            <span
+              key={f.key}
+              className="r-chip-sm inline-flex items-center gap-1 pl-2 pr-1 py-1 rounded
+                text-[11.5px] border border-line dark:border-gray-700
+                bg-accent-50 dark:bg-accent-900/25 text-accent-700 dark:text-accent-300"
+            >
+              {f.label}
+              <button
+                type="button"
+                onClick={f.clear}
+                aria-label={`清除${f.label}`}
+                className="w-4 h-4 flex items-center justify-center rounded-sm
+                  hover:bg-accent-600 hover:text-white transition-colors"
               >
-                全部
-              </ChipButton>
-              {WEIGHT_TIERS.map((tier) => (
-                <ChipButton
-                  key={tier.value}
-                  active={weightFilter === tier.value}
-                  onClick={() => onWeightChange(tier.value)}
-                >
-                  {tier.label}
-                </ChipButton>
-              ))}
-            </FilterRow>
+                <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" viewBox="0 0 24 24">
+                  <path d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </span>
+          ))}
 
-            {allTags.length > 0 && (
-              <FilterRow label="标签">
-                <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto sm:max-h-none sm:overflow-visible">
-                  <ChipButton active={tag === null} onClick={() => onTagChange(null)}>
-                    全部
-                  </ChipButton>
-                  {allTags.map((t) => (
-                    <ChipButton
-                      key={t}
-                      active={tag === t}
-                      onClick={() => onTagChange(tag === t ? null : t)}
-                    >
-                      {t}
-                    </ChipButton>
-                  ))}
-                </div>
-              </FilterRow>
-            )}
-          </div>
+        {!expanded && activeCount > 0 && (
+          <button
+            type="button"
+            onClick={clearAll}
+            className="r-on-felt-sub text-[11.5px] text-ink-3 dark:text-gray-500 hover:text-accent-700 dark:hover:text-accent-300 transition-colors"
+          >
+            清除全部
+          </button>
+        )}
 
-          {/* 排序：桌面端固定在右侧 */}
-          <div className="hidden sm:block shrink-0 pt-0.5">
-            <CustomSelect
-              value={sortBy}
-              options={SORT_OPTIONS.map((opt) => ({ value: opt.value, label: `按${opt.label}排序` }))}
-              onChange={(v) => onSortChange(v as SortOption)}
-              className="w-32"
-            />
-          </div>
+        <div className="ml-auto shrink-0">
+          <CustomSelect
+            value={sortBy}
+            options={SORT_OPTIONS.map((opt) => ({ value: opt.value, label: `按${opt.label}排序` }))}
+            onChange={(v) => onSortChange(v as SortOption)}
+            className="w-32"
+          />
         </div>
       </div>
+
+      {/* 展开后的完整筛选 */}
+      {expanded && (
+        <div className="flex flex-col gap-2.5 pt-3 border-t border-line dark:border-gray-700 animate-fade-in">
+          <FilterRow label="状态">
+            {STATUS_OPTIONS.map((s) => (
+              <ChipButton key={s} active={status === s} onClick={() => onStatusChange(s)}>
+                {s}
+              </ChipButton>
+            ))}
+          </FilterRow>
+
+          <FilterRow label="人数">
+            {PLAYER_COUNT_OPTIONS.map((opt) => (
+              <ChipButton
+                key={opt.label}
+                active={playerCount === opt.value}
+                onClick={() => onPlayerCountChange(opt.value)}
+              >
+                {opt.label}
+              </ChipButton>
+            ))}
+          </FilterRow>
+
+          <FilterRow label="最佳">
+            {BEST_COUNT_OPTIONS.map((opt) => (
+              <ChipButton
+                key={`best-${opt.label}`}
+                active={bestPlayerCount === opt.value}
+                onClick={() => onBestPlayerCountChange(opt.value)}
+              >
+                {opt.label}
+              </ChipButton>
+            ))}
+          </FilterRow>
+
+          <FilterRow label="重度">
+            <ChipButton
+              active={weightFilter === "全部"}
+              onClick={() => onWeightChange("全部")}
+            >
+              全部
+            </ChipButton>
+            {WEIGHT_TIERS.map((tier) => (
+              <ChipButton
+                key={tier.value}
+                active={weightFilter === tier.value}
+                onClick={() => onWeightChange(tier.value)}
+              >
+                {tier.label}
+              </ChipButton>
+            ))}
+          </FilterRow>
+
+          {allTags.length > 0 && (
+            <FilterRow label="标签">
+              <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto sm:max-h-none sm:overflow-visible">
+                <ChipButton active={tag === null} onClick={() => onTagChange(null)}>
+                  全部
+                </ChipButton>
+                {allTags.map((t) => (
+                  <ChipButton
+                    key={t}
+                    active={tag === t}
+                    onClick={() => onTagChange(tag === t ? null : t)}
+                  >
+                    {t}
+                  </ChipButton>
+                ))}
+              </div>
+            </FilterRow>
+          )}
+
+          {activeCount > 0 && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={clearAll}
+                className="text-[11.5px] text-ink-3 dark:text-gray-500 hover:text-accent-700 dark:hover:text-accent-300 transition-colors"
+              >
+                清除全部筛选
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
