@@ -99,6 +99,7 @@ export async function getGameFieldDefs(): Promise<FieldDef[]> {
 const FIELD_PRIORITY: string[][] = [
   ["英文名", "englishname", "english name", "nameen", "name en"],
   ["出版年份", "出版时间", "年份", "year", "yearpublished"],
+  ["我的评分", "myrating", "my rating"],
   ["评分", "rating", "score"],
   ["重度", "难度", "weight", "averageweight"],
   ["时长", "游戏时长", "时间", "playtime", "playingtime"],

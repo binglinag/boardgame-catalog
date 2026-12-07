@@ -136,7 +136,8 @@ export default function GameDetail({ game, sessions, allPlayers }: Props) {
           </div>
 
           {/* 状态 + 重度 + 评分
-              窄屏下 gap 收小，分隔点隐藏，避免「4.4 /5 重度 ·」占满一行后把评分挤到下一行 */}
+              主位留给「我的评分」——这是自己的判断；没评过才退回显示 BGG 评分。
+              两个都有时，BGG 在下面信息带里作为参考。 */}
           <div className="flex items-center gap-x-4 gap-y-2 sm:gap-x-6 mb-8 flex-wrap">
             {game.status.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
@@ -154,14 +155,21 @@ export default function GameDetail({ game, sessions, allPlayers }: Props) {
               </div>
             )}
             <span aria-hidden="true" className="hidden sm:inline text-line-strong dark:text-gray-700 text-[13px]">·</span>
-            {game.rating !== null && (
+            {game.myRating !== null ? (
               <div className="flex items-baseline gap-1">
                 <span className="r-hero-num text-[22px] font-medium text-accent-700 dark:text-accent-300 leading-none">
+                  {game.myRating}
+                </span>
+                <span className="r-on-felt-sub text-[11.5px] text-ink-3 dark:text-gray-500">/ 10 我的评分</span>
+              </div>
+            ) : game.rating !== null ? (
+              <div className="flex items-baseline gap-1">
+                <span className="r-hero-num text-[22px] font-medium text-ink-2 dark:text-gray-300 leading-none">
                   {game.rating}
                 </span>
-                <span className="r-on-felt-sub text-[11.5px] text-ink-3 dark:text-gray-500">/ 10 评分</span>
+                <span className="r-on-felt-sub text-[11.5px] text-ink-3 dark:text-gray-500">/ 10 BGG 评分</span>
               </div>
-            )}
+            ) : null}
           </div>
 
           {/* 信息带：一行格子，不再拆成六张独立小卡 */}
@@ -171,6 +179,10 @@ export default function GameDetail({ game, sessions, allPlayers }: Props) {
             {game.playTime && <InfoCell label="时长" value={game.playTime} />}
             {game.year && <InfoCell label="出版" value={String(game.year)} />}
             {game.designer && <InfoCell label="设计师" value={game.designer} wide />}
+            {/* BGG 评分：自己评过之后主位让给我的评分，这里留个参考值 */}
+            {game.rating !== null && (
+              <InfoCell label="BGG" value={String(game.rating)} />
+            )}
             {sessions.length > 0 && (
               <InfoCell label="玩过" value={`${sessions.length} 次`} />
             )}

@@ -167,6 +167,7 @@ function mapPageToGame(page: PageObjectResponse): BoardGame {
     year: getNumber(props[GAME_PROPS.year]),
     designer: getRichText(props[GAME_PROPS.designer]),
     rating: getNumber(props[GAME_PROPS.rating]),
+    myRating: getNumber(props[GAME_PROPS.myRating]),
     weight: getNumber(props[GAME_PROPS.weight]),
     status: getMultiSelect(props[GAME_PROPS.status]) as BoardGame["status"],
     playCount: null, // 不再读取 Notion，改为根据对局记录自动统计

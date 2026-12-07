@@ -33,6 +33,7 @@ function toForm(game: BoardGame): GameEditForm {
     year: game.year !== null ? String(game.year) : "",
     designer: game.designer,
     rating: game.rating !== null ? String(game.rating) : "",
+    myRating: game.myRating !== null ? String(game.myRating) : "",
     weight: game.weight !== null ? String(game.weight) : "",
     status: [...game.status],
     tags: game.tags.join(", "),
@@ -257,9 +258,21 @@ export default function GameEditor({ game, allTags }: { game: BoardGame; allTags
       </Section>
 
       {/* 评分与状态 */}
-      <Section title="评分与状态" desc="评分 0-10，重度 1-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-          <Field label="评分">
+      <Section title="评分与状态" desc="我的评分 / BGG 评分 0-10，重度 1-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+          <Field label="我的评分" hint="你自己的打分">
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="10"
+              value={form.myRating}
+              onChange={(e) => set("myRating", e.target.value)}
+              className={inputCls}
+              placeholder="0 - 10"
+            />
+          </Field>
+          <Field label="BGG 评分">
             <input
               type="number"
               step="0.1"

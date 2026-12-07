@@ -41,7 +41,8 @@ const BEST_COUNT_OPTIONS: Array<{ value: number | "全部"; label: string }> = [
 ];
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
-  { value: "rating", label: "评分" },
+  { value: "myRating", label: "我的评分" },
+  { value: "rating", label: "BGG 评分" },
   { value: "weight", label: "重度" },
   { value: "year", label: "年份" },
   { value: "title", label: "名称" },
@@ -220,7 +221,7 @@ export default function FilterBar({
               shortLabel: opt.label,
             }))}
             onChange={(v) => onSortChange(v as SortOption)}
-            className="w-32"
+            className="w-36"
           />
         </div>
       </div>

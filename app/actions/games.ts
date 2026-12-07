@@ -93,6 +93,7 @@ export async function updateGame(
       [GAME_PROPS.year]: { number: toNumber(form.year) },
       [GAME_PROPS.designer]: { rich_text: richText(form.designer) },
       [GAME_PROPS.rating]: { number: toNumber(form.rating) },
+      [GAME_PROPS.myRating]: { number: toNumber(form.myRating) },
       [GAME_PROPS.weight]: { number: toNumber(form.weight) },
       [GAME_PROPS.status]: {
         multi_select: form.status.filter(Boolean).map((name) => ({ name })),

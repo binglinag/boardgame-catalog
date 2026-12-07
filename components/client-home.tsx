@@ -32,7 +32,9 @@ export default function ClientHome({
   const [playerCount, setPlayerCount] = useState<number | "全部">("全部");
   const [bestPlayerCount, setBestPlayerCount] = useState<number | "全部">("全部");
   const [weightFilter, setWeightFilter] = useState<WeightFilter>("全部");
-  const [sortBy, setSortBy] = useState<SortOption>("rating");
+  // 默认按「我的评分」排：这是自己的图鉴，自己的判断优先。
+  // 还没评分的会排在后面，此时回退按 BGG 评分排（见下方 sort）
+  const [sortBy, setSortBy] = useState<SortOption>("myRating");
   const [searchQuery, setSearchQuery] = useState("");
   const [mounted, setMounted] = useState(false);
   const [showStats, setShowStats] = useState(false);
@@ -75,6 +77,15 @@ export default function ClientHome({
     result.sort((a, b) => {
       switch (sortBy) {
         case "rating": return (b.rating ?? 0) - (a.rating ?? 0);
+        // 未评分的排在最后，而不是当成 0 分垫底之外再混在已评分里
+        case "myRating": {
+          const av = a.myRating;
+          const bv = b.myRating;
+          if (av === null && bv === null) return (b.rating ?? 0) - (a.rating ?? 0);
+          if (av === null) return 1;
+          if (bv === null) return -1;
+          return bv - av;
+        }
         case "weight": return (b.weight ?? 0) - (a.weight ?? 0);
         case "year": return (b.year ?? 0) - (a.year ?? 0);
         case "title": return a.title.localeCompare(b.title, "zh");

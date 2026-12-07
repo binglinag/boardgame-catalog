@@ -13,7 +13,10 @@ export interface BoardGame {
   playTime: string;
   year: number | null;
   designer: string;
+  /** BGG 社区评分（0-10），外部参考 */
   rating: number | null;
+  /** 我的评分（0-10），自己的判断 */
+  myRating: number | null;
   weight: number | null;        // 重度 1-5
   status: GameStatus[];         // 状态（多选）
   playCount: number | null;
@@ -47,6 +50,8 @@ export interface GameEditForm {
   year: string;
   designer: string;
   rating: string;
+  /** 我的评分（0-10），自己的判断 */
+  myRating: string;
   weight: string;
   status: string[];
   tags: string;
@@ -66,4 +71,4 @@ export interface GameFilters {
   sortBy: SortOption;
 }
 
-export type SortOption = "rating" | "year" | "title" | "playCount" | "playTime" | "weight";
+export type SortOption = "rating" | "myRating" | "year" | "title" | "playCount" | "playTime" | "weight";
