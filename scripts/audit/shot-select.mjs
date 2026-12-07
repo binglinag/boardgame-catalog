@@ -36,6 +36,22 @@ const clip = clipEnv
   ? (([x, y, w, h]) => ({ x, y, width: w, height: h }))(clipEnv.split(",").map(Number))
   : undefined;
 
+// 量一下面板宽度是否等于触发框，以及有没有选项被截断
+const metrics = await page.evaluate(() => {
+  const trigger = document.querySelector('button[aria-haspopup="listbox"]');
+  const panel = document.querySelector('[role="listbox"]');
+  const opts = [...(panel?.querySelectorAll('[role="option"]') ?? [])].map((o) => ({
+    text: (o.textContent || "").trim(),
+    overflow: o.scrollWidth > o.clientWidth + 1,
+  }));
+  return {
+    triggerW: Math.round(trigger?.getBoundingClientRect().width ?? 0),
+    panelW: Math.round(panel?.getBoundingClientRect().width ?? 0),
+    opts,
+  };
+});
+console.log(JSON.stringify(metrics, null, 2));
+
 await page.screenshot({ path: out, clip });
 console.log("saved:", out);
 await browser.close();

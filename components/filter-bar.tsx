@@ -214,7 +214,11 @@ export default function FilterBar({
         <div className="ml-auto shrink-0">
           <CustomSelect
             value={sortBy}
-            options={SORT_OPTIONS.map((opt) => ({ value: opt.value, label: `按${opt.label}排序` }))}
+            options={SORT_OPTIONS.map((opt) => ({
+              value: opt.value,
+              label: `按${opt.label}排序`,
+              shortLabel: opt.label,
+            }))}
             onChange={(v) => onSortChange(v as SortOption)}
             className="w-32"
           />

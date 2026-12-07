@@ -17,6 +17,12 @@ import { useState, useRef, useEffect, useMemo } from "react";
 interface Option {
   value: string;
   label: string;
+  /**
+   * 列表里显示的短文案（可选）
+   * 面板宽度跟着触发框走，触发框里「按游玩次数排序」刚合适，
+   * 到了面板里再算上勾位就会截断，所以列表用短标签
+   */
+  shortLabel?: string;
 }
 
 interface Props {
@@ -100,7 +106,7 @@ export default function CustomSelect({
       {open && (
         <div
           role="listbox"
-          className="r-panel absolute top-full mt-1 left-0 z-50 min-w-full w-max
+          className="r-panel absolute top-full mt-1 left-0 z-50 w-full
             rounded-lg bg-white dark:bg-gray-800
             border border-line dark:border-gray-700
             shadow-pop
@@ -124,8 +130,9 @@ export default function CustomSelect({
                     ? "bg-accent-50 text-accent-700 dark:bg-accent-900/25 dark:text-accent-300"
                     : "text-ink-2 dark:text-gray-300 hover:bg-paper-deep dark:hover:bg-gray-700/50"
                 }`}
+                title={opt.label}
               >
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-1.5 min-w-0">
                   {/* 勾位固定 14px：未选中时留空但占位，所有文字才对齐 */}
                   <span className="w-3.5 flex-shrink-0 flex items-center justify-center">
                     <svg
@@ -141,7 +148,8 @@ export default function CustomSelect({
                       <path d="M5 13l4 4L19 7" />
                     </svg>
                   </span>
-                  {opt.label}
+                  {/* 面板宽度跟着触发框走，长文案在这里截断，不撑宽浮层 */}
+                  <span className="truncate">{opt.shortLabel ?? opt.label}</span>
                 </span>
               </button>
             );
