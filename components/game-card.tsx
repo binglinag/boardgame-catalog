@@ -75,17 +75,29 @@ export default function GameCard({ game, sessionCount, priority }: { game: Board
             </div>
           )}
 
-          {/* 评分角标：自己评过就显示我的评分（砖红实心），否则退回 BGG（白底） */}
+          {/* 评分角标：自己评过的用砖红实心占主位，BGG 紧挨在下面、小一档作参考 */}
           {(game.myRating !== null || game.rating !== null) && (
-            <div
-              className={`token absolute top-2 right-2 ${
-                game.myRating !== null
-                  ? "bg-accent-600 dark:bg-accent-600 border-accent-600 text-white"
-                  : "bg-white/95 dark:bg-gray-800/95"
-              }`}
-              title={game.myRating !== null ? "我的评分" : "BGG 评分"}
-            >
-              {game.myRating ?? game.rating}
+            <div className="absolute top-2 right-2 flex flex-col items-end gap-[3px]">
+              {game.myRating !== null && (
+                <div
+                  className="token bg-accent-600 dark:bg-accent-600 border-accent-600 text-white shadow-sm"
+                  title="我的评分"
+                >
+                  {game.myRating.toFixed(1)}
+                </div>
+              )}
+              {game.rating !== null && (
+                <div
+                  className={`token bg-white/95 dark:bg-gray-800/95 shadow-sm ${
+                    game.myRating !== null
+                      ? "!min-w-0 !h-[1.05rem] !px-1 !text-[10px] opacity-90"
+                      : ""
+                  }`}
+                  title="BGG 评分"
+                >
+                  {game.rating.toFixed(1)}
+                </div>
+              )}
             </div>
           )}
         </div>
