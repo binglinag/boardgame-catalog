@@ -72,3 +72,20 @@ export interface GameFilters {
 }
 
 export type SortOption = "rating" | "myRating" | "year" | "title" | "playCount" | "playTime" | "weight";
+
+/** 排序方向：asc 升序（低→高 / A→Z），desc 降序（高→低 / Z→A） */
+export type SortDirection = "asc" | "desc";
+
+/**
+ * 换排序依据时回到该依据的「自然方向」
+ * 数值类默认高的在前，名称默认 A→Z；用户点方向按钮可以随时反转
+ */
+export const SORT_DEFAULT_DIRECTION: Record<SortOption, SortDirection> = {
+  myRating: "desc",
+  rating: "desc",
+  weight: "desc",
+  year: "desc",
+  playCount: "desc",
+  playTime: "desc",
+  title: "asc",
+};

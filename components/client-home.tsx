@@ -6,9 +6,21 @@ import FilterBar from "@/components/filter-bar";
 import SearchBar from "@/components/search-bar";
 import StatsPanel from "@/components/stats-panel";
 import RandomPicker from "@/components/random-picker";
-import type { BoardGame, GameStatus, SortOption, WeightFilter } from "@/types/game";
+import type { BoardGame, GameStatus, SortOption, SortDirection, WeightFilter } from "@/types/game";
+import { SORT_DEFAULT_DIRECTION } from "@/types/game";
 import { matchesPlayerCount, matchesBestPlayerCount } from "@/lib/player-count";
 import { matchesWeight } from "@/lib/weight-filter";
+
+/**
+ * 数值排序：空值永远垫底，不随正逆序翻到最前面
+ * s = 1 升序（低→高），s = -1 降序（高→低）
+ */
+function compareNum(a: number | null, b: number | null, s: 1 | -1): number {
+  if (a === null && b === null) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return (a - b) * s;
+}
 
 interface Props {
   initialGames: BoardGame[];
@@ -36,11 +48,23 @@ export default function ClientHome({
   // 默认按「我的评分」排：这是自己的图鉴，自己的判断优先。
   // 还没评分的会排在后面，此时回退按 BGG 评分排（见下方 sort）
   const [sortBy, setSortBy] = useState<SortOption>("myRating");
+  // 正逆序：默认沿用每个依据的自然方向（评分/重度/年份高的在前，名称 A→Z）
+  const [sortDir, setSortDir] = useState<SortDirection>("desc");
   const [searchQuery, setSearchQuery] = useState("");
   const [showStats, setShowStats] = useState(false);
 
   const handleSearch = useCallback((query: string) => {
     setSearchQuery(query);
+  }, []);
+
+  // 换排序依据时把方向重置成该依据的自然方向，避免「按名称排」一上来是 Z→A
+  const handleSortChange = useCallback((next: SortOption) => {
+    setSortBy(next);
+    setSortDir(SORT_DEFAULT_DIRECTION[next] ?? "desc");
+  }, []);
+
+  const handleSortDirToggle = useCallback(() => {
+    setSortDir((d) => (d === "asc" ? "desc" : "asc"));
   }, []);
 
   const filteredGames = useMemo(() => {
@@ -64,30 +88,29 @@ export default function ClientHome({
       result = result.filter((g) => matchesWeight(g, weightFilter));
     }
     result.sort((a, b) => {
+      // s = 1 升序，-1 降序
+      const s: 1 | -1 = sortDir === "asc" ? 1 : -1;
       switch (sortBy) {
-        case "rating": return (b.rating ?? 0) - (a.rating ?? 0);
+        case "rating": return compareNum(a.rating, b.rating, s);
         // 未评分的排在最后，而不是当成 0 分垫底之外再混在已评分里
         case "myRating": {
-          const av = a.myRating;
-          const bv = b.myRating;
-          if (av === null && bv === null) return (b.rating ?? 0) - (a.rating ?? 0);
-          if (av === null) return 1;
-          if (bv === null) return -1;
-          return bv - av;
+          const byMine = compareNum(a.myRating, b.myRating, s);
+          // 两边都没评分（或者同分）时回退按 BGG 评分排
+          return byMine !== 0 ? byMine : compareNum(a.rating, b.rating, s);
         }
-        case "weight": return (b.weight ?? 0) - (a.weight ?? 0);
-        case "year": return (b.year ?? 0) - (a.year ?? 0);
-        case "title": return a.title.localeCompare(b.title, "zh");
+        case "weight": return compareNum(a.weight, b.weight, s);
+        case "year": return compareNum(a.year, b.year, s);
+        case "title": return a.title.localeCompare(b.title, "zh") * s;
         case "playCount": {
           const aCount = sessionCountByGame[a.title] ?? 0;
           const bCount = sessionCountByGame[b.title] ?? 0;
-          return bCount - aCount;
+          return (aCount - bCount) * s;
         }
         default: return 0;
       }
     });
     return result;
-  }, [games, status, tag, playerCount, bestPlayerCount, weightFilter, sortBy, searchQuery, searchKeyById]);
+  }, [games, status, tag, playerCount, bestPlayerCount, weightFilter, sortBy, sortDir, searchQuery, searchKeyById, sessionCountByGame]);
 
   const isSearching = searchQuery.trim().length > 0;
 
@@ -150,13 +173,15 @@ export default function ClientHome({
             bestPlayerCount={bestPlayerCount}
             weightFilter={weightFilter}
             sortBy={sortBy}
+            sortDir={sortDir}
             allTags={tags}
             onStatusChange={setStatus}
             onTagChange={setTag}
             onPlayerCountChange={setPlayerCount}
             onBestPlayerCountChange={setBestPlayerCount}
             onWeightChange={setWeightFilter}
-            onSortChange={setSortBy}
+            onSortChange={handleSortChange}
+            onSortDirToggle={handleSortDirToggle}
           />
         </div>
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import CustomSelect from "./custom-select";
 import { WEIGHT_TIERS } from "@/lib/weight-filter";
-import type { GameStatus, SortOption, WeightFilter } from "@/types/game";
+import type { GameStatus, SortOption, SortDirection, WeightFilter } from "@/types/game";
 
 interface FilterBarProps {
   status: GameStatus | "全部";
@@ -12,6 +12,7 @@ interface FilterBarProps {
   bestPlayerCount: number | "全部";
   weightFilter: WeightFilter;
   sortBy: SortOption;
+  sortDir: SortDirection;
   allTags: string[];
   onStatusChange: (status: GameStatus | "全部") => void;
   onTagChange: (tag: string | null) => void;
@@ -19,6 +20,7 @@ interface FilterBarProps {
   onBestPlayerCountChange: (count: number | "全部") => void;
   onWeightChange: (weight: WeightFilter) => void;
   onSortChange: (sort: SortOption) => void;
+  onSortDirToggle: () => void;
 }
 
 const STATUS_OPTIONS: Array<GameStatus | "全部"> = ["全部", "已收藏", "想玩", "已玩过", "不好玩"];
@@ -100,9 +102,9 @@ function FilterRow({
 }
 
 export default function FilterBar({
-  status, tag, playerCount, bestPlayerCount, weightFilter, sortBy, allTags,
+  status, tag, playerCount, bestPlayerCount, weightFilter, sortBy, sortDir, allTags,
   onStatusChange, onTagChange, onPlayerCountChange, onBestPlayerCountChange,
-  onWeightChange, onSortChange,
+  onWeightChange, onSortChange, onSortDirToggle,
 }: FilterBarProps) {
   // 默认收起：五行筛选常年展开会吃掉半屏，而大部分人多数时候只是浏览
   const [expanded, setExpanded] = useState(false);
@@ -212,7 +214,7 @@ export default function FilterBar({
           </button>
         )}
 
-        <div className="ml-auto shrink-0">
+        <div className="ml-auto shrink-0 flex items-center gap-1.5">
           <CustomSelect
             value={sortBy}
             options={SORT_OPTIONS.map((opt) => ({
@@ -223,6 +225,36 @@ export default function FilterBar({
             onChange={(v) => onSortChange(v as SortOption)}
             className="w-36"
           />
+          {/* 正逆序开关：箭头朝上=升序，朝下=降序；文案跟着变，不用猜 */}
+          <button
+            type="button"
+            onClick={onSortDirToggle}
+            aria-label={sortDir === "asc" ? "当前升序，点击切换为降序" : "当前降序，点击切换为升序"}
+            title={sortDir === "asc" ? "升序：低→高 / A→Z" : "降序：高→低 / Z→A"}
+            className="r-chip-sm inline-flex items-center gap-1 px-2 py-2 rounded
+              text-[12.5px] whitespace-nowrap border border-line dark:border-gray-600
+              bg-white dark:bg-gray-800 text-ink-2 dark:text-gray-300
+              hover:border-accent-500 hover:text-accent-700 dark:hover:text-accent-300
+              transition-colors"
+          >
+            <svg
+              className="w-3.5 h-3.5 text-ink-3 dark:text-gray-500"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              {sortDir === "asc" ? (
+                <path d="M12 19V5M5 12l7-7 7 7" />
+              ) : (
+                <path d="M12 5v14M5 12l7 7 7-7" />
+              )}
+            </svg>
+            {sortDir === "asc" ? "升序" : "降序"}
+          </button>
         </div>
       </div>
 
