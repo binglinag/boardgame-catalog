@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { uploadGameImage } from "@/app/actions/upload";
+import { compressImageForUpload } from "@/lib/compress-image";
 
 /**
  * 多图上传器（相关图片 / 图集）
@@ -48,11 +49,20 @@ export default function MultiImageUploader({
 
       // 串行上传：并行容易撞上 Vercel Blob 的限流，也让进度显示有意义
       for (const [i, file] of images.entries()) {
-        const fd = new FormData();
-        fd.append("password", pw);
-        fd.append("file", file);
-        fd.append("nameHint", nameHint);
         try {
+          // 先在浏览器压到 1MB 以内：Server Action 的请求体上限就是 1MB，
+          // 手机原图（3–8MB）不压的话在进入服务端之前就被拒了。
+          const compressed = await compressImageForUpload(file);
+          if (!compressed.ok) {
+            setError(compressed.error);
+            setProgress({ done: i + 1, total: images.length });
+            continue;
+          }
+
+          const fd = new FormData();
+          fd.append("password", pw);
+          fd.append("file", compressed.file);
+          fd.append("nameHint", nameHint);
           const res = await uploadGameImage(fd);
           if (res.success && res.url) added.push(res.url);
           else setError(res.message);
@@ -158,7 +168,7 @@ export default function MultiImageUploader({
       </div>
 
       <p className="text-[11px] text-ink-3 dark:text-gray-500">
-        点「添加图片」可多选，也可以把文件拖进这个区域。单张 3MB 以内。
+        点「添加图片」可多选，也可以把文件拖进这个区域。上传前会自动压缩。
       </p>
 
       <input

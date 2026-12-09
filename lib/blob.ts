@@ -69,10 +69,10 @@ export async function uploadCoverToBlob(
   }
 }
 
-/** 单张图片体积上限（Vercel Edge 请求体约 4.5MB，留余量） */
+/** 单张图片体积上限（服务端兜底检查，正常情况下浏览器已压到 1MB 以内） */
 export const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 
-const EXT_BY_TYPE: Record<string, string> = {
+export const EXT_BY_TYPE: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/jpg": "jpg",
   "image/png": "png",
@@ -83,7 +83,18 @@ const EXT_BY_TYPE: Record<string, string> = {
 
 /**
  * 上传用户选择的图片文件（点击上传 / 拖拽 / 粘贴剪贴板图片）
- * 文件名带时间戳后缀，避免同名覆盖
+ *
+ * **服务端不做压缩**：浏览器端已经在 `lib/compress-image.ts` 里压到 1MB 以内
+ * （最长边 1600、转 WebP）。这里原样存进 Blob。
+ *
+ * 为什么不用 sharp 再兜底压一次：sharp 是 Node 原生模块（依赖 child_process / fs），
+ * 而 Next.js 会把所有 Server Action 打成**同一个 edge bundle**
+ * （export.ts / upload.ts / games.ts 在同一批）。一旦这里引入 sharp，
+ * 整个 bundle 构建失败，报 `UnhandledSchemeError: Reading from "node:child_process"`。
+ * 要用 sharp 就得把 app/new 和 app/[slug]/edit 从 edge 改成 nodejs runtime，
+ * 那是另一个取舍，当前不做。
+ *
+ * 文件名带时间戳后缀，避免同名覆盖。
  */
 export async function uploadImageFile(
   file: File,
@@ -109,9 +120,8 @@ export async function uploadImageFile(
 
   try {
     const ext = EXT_BY_TYPE[file.type] ?? "jpg";
-    const safeName = nameHint
-      .replace(/[^a-zA-Z0-9\u4e00-\u9fff_-]/g, "_")
-      .slice(0, 60) || "cover";
+    const safeName =
+      nameHint.replace(/[^a-zA-Z0-9\u4e00-\u9fff_-]/g, "_").slice(0, 60) || "cover";
     const pathname = `${BLOB_PREFIX}/${safeName}-${Date.now().toString(36)}.${ext}`;
 
     const blob = await put(pathname, file, {

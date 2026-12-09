@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { uploadGameImage } from "@/app/actions/upload";
+import { compressImageForUpload } from "@/lib/compress-image";
 
 const inputCls =
   "r-input w-full px-3.5 py-2.5 rounded-xl border border-line dark:border-gray-600 " +
@@ -59,9 +60,17 @@ export default function ImageUploader({
 
       setUploading(true);
       try {
+        // 先在浏览器压到 1MB 以内：Server Action 的请求体上限就是 1MB，
+        // 手机原图（3–8MB）不压的话在进入服务端之前就被拒了。
+        const compressed = await compressImageForUpload(file);
+        if (!compressed.ok) {
+          setError(compressed.error);
+          return;
+        }
+
         const fd = new FormData();
         fd.append("password", pw);
-        fd.append("file", file);
+        fd.append("file", compressed.file);
         fd.append("nameHint", nameHint);
         const res = await uploadGameImage(fd);
         if (res.success && res.url) {
@@ -151,7 +160,7 @@ export default function ImageUploader({
               粘贴
             </p>
             <p className="text-[11px] text-ink-3 dark:text-gray-500 mt-1">
-              支持 JPG / PNG / WebP / GIF，单张 3MB 以内
+              支持 JPG / PNG / WebP / GIF，上传前会自动压缩
             </p>
           </>
         )}
