@@ -1,29 +1,30 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { pinyin } from "pinyin-pro";
+import { useState, useMemo, useCallback } from "react";
 import GameGrid from "@/components/game-grid";
 import FilterBar from "@/components/filter-bar";
 import SearchBar from "@/components/search-bar";
 import StatsPanel from "@/components/stats-panel";
 import RandomPicker from "@/components/random-picker";
 import type { BoardGame, GameStatus, SortOption, WeightFilter } from "@/types/game";
-import type { PlaySession } from "@/types/session";
 import { matchesPlayerCount, matchesBestPlayerCount } from "@/lib/player-count";
 import { matchesWeight } from "@/lib/weight-filter";
 
 interface Props {
   initialGames: BoardGame[];
   initialTags: string[];
-  allSessions: PlaySession[];
+  /** 服务端算好的拼音索引，按 game.id 取 */
+  searchKeyById: Record<string, string>;
   sessionCountByGame: Record<string, number>;
+  totalSessions: number;
 }
 
 export default function ClientHome({
   initialGames,
   initialTags,
-  allSessions,
+  searchKeyById,
   sessionCountByGame,
+  totalSessions,
 }: Props) {
   const [games] = useState<BoardGame[]>(initialGames);
   const [tags] = useState<string[]>(initialTags);
@@ -36,12 +37,7 @@ export default function ClientHome({
   // 还没评分的会排在后面，此时回退按 BGG 评分排（见下方 sort）
   const [sortBy, setSortBy] = useState<SortOption>("myRating");
   const [searchQuery, setSearchQuery] = useState("");
-  const [mounted, setMounted] = useState(false);
   const [showStats, setShowStats] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const handleSearch = useCallback((query: string) => {
     setSearchQuery(query);
@@ -52,15 +48,8 @@ export default function ClientHome({
 
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
-      result = result.filter((g) => {
-        if (g.title.toLowerCase().includes(q)) return true;
-        if (g.nameEn.toLowerCase().includes(q)) return true;
-        const fullPinyin = pinyin(g.title, { toneType: "none", type: "array" }).join("");
-        if (fullPinyin.includes(q)) return true;
-        const firstLetters = pinyin(g.title, { pattern: "first", toneType: "none", type: "array" }).join("");
-        if (firstLetters.includes(q)) return true;
-        return false;
-      });
+      // 索引在服务端算好了（标题 / 英文名 / 全拼 / 首字母），这里只剩一次子串匹配
+      result = result.filter((g) => (searchKeyById[g.id] ?? "").includes(q));
     }
 
     if (status !== "全部") result = result.filter((g) => g.status.includes(status));
@@ -98,7 +87,7 @@ export default function ClientHome({
       }
     });
     return result;
-  }, [games, status, tag, playerCount, bestPlayerCount, weightFilter, sortBy, searchQuery]);
+  }, [games, status, tag, playerCount, bestPlayerCount, weightFilter, sortBy, searchQuery, searchKeyById]);
 
   const isSearching = searchQuery.trim().length > 0;
 
@@ -142,7 +131,7 @@ export default function ClientHome({
         {showStats && (
           <StatsPanel
             games={games}
-            allSessions={allSessions}
+            totalSessions={totalSessions}
             sessionCountByGame={sessionCountByGame}
           />
         )}
@@ -171,14 +160,14 @@ export default function ClientHome({
           />
         </div>
 
-        {/* 桌游列表 */}
-        {mounted ? (
-          <GameGrid games={filteredGames} sessionCountByGame={sessionCountByGame} />
-        ) : (
-          <GameGrid games={games} sessionCountByGame={sessionCountByGame} />
-        )}
+        {/* 桌游列表
+            以前这里用 mounted 把首屏渲染成未筛选的全量列表，挂载后再换成
+            filteredGames —— 等于 93 张卡片白渲染两遍，而且首屏顺序和最终顺序
+            不一致会跳一下。筛选和排序都只依赖 props/state，结果是确定的，
+            直接渲染不会hydration 不匹配。 */}
+        <GameGrid games={filteredGames} sessionCountByGame={sessionCountByGame} />
 
-        {mounted && filteredGames.length === 0 && games.length > 0 && (
+        {filteredGames.length === 0 && games.length > 0 && (
           <div className="text-center py-20">
             <p className="r-empty text-ink-3 dark:text-gray-500 text-[13px]">
               {isSearching

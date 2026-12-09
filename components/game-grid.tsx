@@ -39,7 +39,13 @@ export default function GameGrid({ games, sessionCountByGame }: Props) {
         <div
           key={game.id}
           className="animate-fade-in h-full"
-          style={{ animationDelay: `${index * 50}ms`, animationFillMode: "both" }}
+          // 错峰只给前 12 张：原来按 index*50ms 无限累加，
+          // 第 93 张卡片要等 4.6 秒才开始显现，页面看起来像没加载完。
+          style={
+            index < 12
+              ? { animationDelay: `${index * 30}ms`, animationFillMode: "both" }
+              : undefined
+          }
         >
           <GameCard game={game} sessionCount={sessionCountByGame?.[game.title]} priority={index < 4} />
         </div>

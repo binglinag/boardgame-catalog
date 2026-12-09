@@ -1,15 +1,14 @@
 ﻿"use client";
 
 import type { BoardGame } from "@/types/game";
-import type { PlaySession } from "@/types/session";
 
 interface Props {
   games: BoardGame[];
-  allSessions: PlaySession[];
+  totalSessions: number;
   sessionCountByGame: Record<string, number>;
 }
 
-export default function StatsPanel({ games, allSessions, sessionCountByGame }: Props) {
+export default function StatsPanel({ games, totalSessions, sessionCountByGame }: Props) {
   if (games.length === 0) return null;
 
   // 状态分布
@@ -66,7 +65,7 @@ export default function StatsPanel({ games, allSessions, sessionCountByGame }: P
       <StatCard label="收藏桌游" value={games.length} suffix="款" />
 
       {/* 总对局 */}
-      <StatCard label="总对局数" value={allSessions.length} suffix="场" />
+      <StatCard label="总对局数" value={totalSessions} suffix="场" />
 
       {/* 有过对局的游戏 */}
       <StatCard label="玩过桌游" value={gamesWithSessions} suffix="款" />

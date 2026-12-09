@@ -51,7 +51,9 @@ export default function GameCard({ game, sessionCount, priority }: { game: Board
   return (
     <Link
       href={`/${game.id}`}
-      prefetch={true}
+      // 不要写 prefetch={true}：那会让视口里全部 93 张卡片都去预取详情页，
+      // 每个详情页要打 3 次 Notion（页面 + 玩家 + 对局），首页一加载就是几百个请求。
+      // 只在鼠标移上去时预取，真正可能点的那一张。
       onMouseEnter={() => router.prefetch(`/${game.id}`)}
       className="group block h-full"
     >

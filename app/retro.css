@@ -37,8 +37,7 @@
   font-family: var(--font-zh);
 }
 
-/* 毡布主题下隐藏粒子背景与梦幻光晕 */
-[data-skin="retro"] .particle-layer,
+/* 毡布主题下隐藏梦幻光晕（粒子背景组件已删除，不再需要 .particle-layer） */
 [data-skin="retro"] .dreamy-glow {
   display: none !important;
 }
