@@ -7,6 +7,7 @@ import { updateGame } from "@/app/actions/games";
 import TagPicker from "./tag-picker";
 import ImageUploader from "./image-uploader";
 import MultiImageUploader from "./multi-image-uploader";
+import { PasteTargetProvider } from "./paste-target";
 import {
   GAME_STATUS_OPTIONS,
   type BoardGame,
@@ -131,6 +132,7 @@ export default function GameEditor({ game, allTags }: { game: BoardGame; allTags
   const coverPreview = /^https?:\/\//i.test(form.coverUrl.trim());
 
   return (
+    <PasteTargetProvider>
     <div className="max-w-4xl mx-auto px-4 py-8 pb-28">
       {/* 顶部导航 */}
       <div className="flex items-center justify-between mb-8">
@@ -483,6 +485,7 @@ export default function GameEditor({ game, allTags }: { game: BoardGame; allTags
         </div>
       </div>
     </div>
+    </PasteTargetProvider>
   );
 }
 

@@ -1,17 +1,20 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { uploadGameImage } from "@/app/actions/upload";
 import { compressImageForUpload } from "@/lib/compress-image";
+import { usePasteTarget } from "@/components/paste-target";
 
 /**
  * 多图上传器（相关图片 / 图集）
  *
  * 与封面的 ImageUploader 的区别：
  * - 一次可以选多张，串行上传，逐张写入
- * - **不监听全局 paste** —— 页面上封面那个上传器已经占了 Ctrl+V，
- *   两个都监听会导致粘一次图传到两个地方
  * - 保留「粘贴链接」入口，外部直链（BGG 图床等）仍然能加进来
+ *
+ * Ctrl+V 不再是「故意不监听」：全页只有一个粘贴监听
+ * （`components/paste-target.tsx`），点一下这个区域把粘贴目标切过来，
+ * 之后 Ctrl+V 的图片就追加到这里；点回封面区又切回去。
  */
 export default function MultiImageUploader({
   urls,
@@ -29,6 +32,10 @@ export default function MultiImageUploader({
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
   const [link, setLink] = useState("");
+
+  const pasteTarget = usePasteTarget();
+  const register = pasteTarget?.register;
+  const isActive = pasteTarget?.active === "gallery";
 
   const handleFiles = useCallback(
     async (files: File[]) => {
@@ -78,6 +85,20 @@ export default function MultiImageUploader({
     [password, nameHint, onChange, urls]
   );
 
+  // 向统一的粘贴监听注册自己：一次粘多张就全部追加，按剪贴板顺序串行上传
+  const handleFilesRef = useRef(handleFiles);
+  useEffect(() => {
+    handleFilesRef.current = handleFiles;
+  }, [handleFiles]);
+
+  useEffect(() => {
+    if (!register) return;
+    register("gallery", (files) => {
+      if (files.length > 0) void handleFilesRef.current(files);
+    });
+    return () => register("gallery", null);
+  }, [register]);
+
   function removeAt(index: number) {
     onChange(urls.filter((_, i) => i !== index));
   }
@@ -101,7 +122,13 @@ export default function MultiImageUploader({
   const uploading = progress !== null;
 
   return (
-    <div className="space-y-2.5">
+    <div
+      onClick={() => pasteTarget?.setActive("gallery")}
+      onFocus={() => pasteTarget?.setActive("gallery")}
+      className={`space-y-2.5 rounded-xl transition-shadow ${
+        isActive ? "outline outline-1 outline-accent-500/60 outline-offset-[6px]" : ""
+      }`}
+    >
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -168,8 +195,13 @@ export default function MultiImageUploader({
       </div>
 
       <p className="text-[11px] text-ink-3 dark:text-gray-500">
-        点「添加图片」可多选，也可以把文件拖进这个区域。上传前会自动压缩。
+        点这里选中后，可 Ctrl+V 粘贴图片。点「添加图片」可多选，也可以把文件拖进这个区域。上传前会自动压缩。
       </p>
+      {isActive && (
+        <p className="text-[11px] text-accent-700 dark:text-accent-300">
+          Ctrl+V 会粘贴到这里
+        </p>
+      )}
 
       <input
         ref={inputRef}

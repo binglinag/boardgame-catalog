@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import CustomSelect from "./custom-select";
 import ImageUploader from "./image-uploader";
 import MultiImageUploader from "./multi-image-uploader";
+import { PasteTargetProvider } from "./paste-target";
 import TagPicker from "./tag-picker";
 import { createGame } from "@/app/actions/games";
 import type { FieldDef } from "@/lib/notion-fields";
@@ -255,6 +256,7 @@ export default function GameCreateForm({ fields }: { fields: FieldDef[] }) {
   }
 
   return (
+    <PasteTargetProvider>
     <div className="max-w-3xl mx-auto px-4 py-8 pb-28">
       {/* 顶部导航 */}
       <div className="flex items-center justify-between mb-8">
@@ -386,5 +388,6 @@ export default function GameCreateForm({ fields }: { fields: FieldDef[] }) {
         </div>
       </div>
     </div>
+    </PasteTargetProvider>
   );
 }

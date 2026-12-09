@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { uploadGameImage } from "@/app/actions/upload";
 import { compressImageForUpload } from "@/lib/compress-image";
+import { usePasteTarget } from "@/components/paste-target";
 
 const inputCls =
   "r-input w-full px-3.5 py-2.5 rounded-xl border border-line dark:border-gray-600 " +
@@ -29,8 +30,11 @@ interface Props {
 }
 
 /**
- * 图片上传器：点击选择 / 拖拽 / 直接在页面任意处 Ctrl+V 粘贴剪贴板图片
+ * 图片上传器：点击选择 / 拖拽 / Ctrl+V 粘贴剪贴板图片
  * 上传到 Vercel Blob 后把 URL 写回表单字段
+ *
+ * Ctrl+V 由 `components/paste-target.tsx` 的 Provider 统一监听，
+ * 这里只负责注册自己的处理函数，并把「当前选中」切到自己身上。
  */
 export default function ImageUploader({
   value,
@@ -43,6 +47,10 @@ export default function ImageUploader({
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
+
+  const pasteTarget = usePasteTarget();
+  const register = pasteTarget?.register;
+  const isActive = pasteTarget?.active === "cover";
 
   const handleFile = useCallback(
     async (file: File) => {
@@ -87,28 +95,29 @@ export default function ImageUploader({
     [password, nameHint, onChange],
   );
 
-  // 全局监听粘贴：剪贴板里有图片就直接上传（文本粘贴不拦截）
+  // 向统一的粘贴监听注册自己：粘贴多张时只取第一张（和以前一致）
+  const handleFileRef = useRef(handleFile);
   useEffect(() => {
-    function onPaste(e: ClipboardEvent) {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (const item of Array.from(items)) {
-        if (item.type.startsWith("image/")) {
-          const file = item.getAsFile();
-          if (file) {
-            e.preventDefault();
-            void handleFile(file);
-            return;
-          }
-        }
-      }
-    }
-    document.addEventListener("paste", onPaste);
-    return () => document.removeEventListener("paste", onPaste);
+    handleFileRef.current = handleFile;
   }, [handleFile]);
 
+  useEffect(() => {
+    if (!register) return;
+    register("cover", (files) => {
+      const file = files[0];
+      if (file) void handleFileRef.current(file);
+    });
+    return () => register("cover", null);
+  }, [register]);
+
   return (
-    <div className="space-y-2.5">
+    <div
+      onClick={() => pasteTarget?.setActive("cover")}
+      onFocus={() => pasteTarget?.setActive("cover")}
+      className={`space-y-2.5 rounded-xl transition-shadow ${
+        isActive ? "outline outline-1 outline-accent-500/60 outline-offset-[6px]" : ""
+      }`}
+    >
       {value && !hidePreview && (
         <div className="relative w-28 aspect-[4/5] rounded-xl overflow-hidden border border-line dark:border-gray-600 bg-paper-deep dark:bg-gray-700/30">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -142,7 +151,9 @@ export default function ImageUploader({
         className={`cursor-pointer rounded-xl border-2 border-dashed px-4 py-5 text-center transition-colors ${
           dragging
             ? "border-accent-400 bg-accent-50/70 dark:bg-accent-900/20"
-            : "border-line dark:border-gray-600 hover:border-accent-400 hover:bg-accent-50/40 dark:hover:bg-accent-900/10"
+            : isActive
+              ? "border-accent-500 bg-accent-50/40 dark:bg-accent-900/10"
+              : "border-line dark:border-gray-600 hover:border-accent-400 hover:bg-accent-50/40 dark:hover:bg-accent-900/10"
         } ${uploading ? "opacity-70 cursor-wait" : ""}`}
       >
         {uploading ? (
@@ -162,6 +173,11 @@ export default function ImageUploader({
             <p className="text-[11px] text-ink-3 dark:text-gray-500 mt-1">
               支持 JPG / PNG / WebP / GIF，上传前会自动压缩
             </p>
+            {isActive && (
+              <p className="text-[11px] text-accent-700 dark:text-accent-300 mt-1">
+                Ctrl+V 会粘贴到这里
+              </p>
+            )}
           </>
         )}
       </div>

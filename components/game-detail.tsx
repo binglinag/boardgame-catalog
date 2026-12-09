@@ -7,6 +7,7 @@ import SessionForm from "./session-form";
 import Leaderboard from "./leaderboard";
 import SessionRecord from "./session-record";
 import PriceToggle from "./price-toggle";
+import ImageGallery from "./image-gallery";
 import { bggIdOf, formatDay, formatNumber } from "@/lib/catalog-format";
 
 interface Props {
@@ -264,19 +265,7 @@ export default function GameDetail({ game, sessions, allPlayers }: Props) {
               <h2 className="r-on-felt font-serif text-[13px] font-medium tracking-wide text-ink-2 dark:text-gray-400 mb-3">
                 图片展示
               </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {game.extraImages.map((url, i) => (
-                  <a key={i} href={url} target="_blank" rel="noopener noreferrer" className="relative aspect-[4/3]">
-                    <Image
-                      src={url}
-                      alt={`${game.title} 图片 ${i + 1}`}
-                      fill
-                      sizes="(max-width: 640px) 50vw, 33vw"
-                      className="rounded-md border border-line dark:border-gray-700 object-cover hover:opacity-90 transition-opacity"
-                    />
-                  </a>
-                ))}
-              </div>
+              <ImageGallery images={game.extraImages} title={game.title} />
             </div>
           )}
           {/* 页脚信息条：编号 / 录入 / 最后游玩 / 数据来源 */}
