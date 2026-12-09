@@ -112,6 +112,8 @@ export default function ImageUploader({
 
   return (
     <div
+      // 鼠标移进来就选中：想 Ctrl+V 不用先点一下（点 dropzone 会弹文件框）
+      onMouseEnter={() => pasteTarget?.setActive("cover")}
       onClick={() => pasteTarget?.setActive("cover")}
       onFocus={() => pasteTarget?.setActive("cover")}
       className={`space-y-2.5 rounded-xl transition-shadow ${

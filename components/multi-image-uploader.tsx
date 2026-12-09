@@ -123,6 +123,9 @@ export default function MultiImageUploader({
 
   return (
     <div
+      // 鼠标移进来就选中：想 Ctrl+V 不用先点一下
+      // （点「添加图片」会弹文件框，得先关掉才能粘，多一步）
+      onMouseEnter={() => pasteTarget?.setActive("gallery")}
       onClick={() => pasteTarget?.setActive("gallery")}
       onFocus={() => pasteTarget?.setActive("gallery")}
       className={`space-y-2.5 rounded-xl transition-shadow ${
@@ -195,7 +198,7 @@ export default function MultiImageUploader({
       </div>
 
       <p className="text-[11px] text-ink-3 dark:text-gray-500">
-        点这里选中后，可 Ctrl+V 粘贴图片。点「添加图片」可多选，也可以把文件拖进这个区域。上传前会自动压缩。
+        鼠标移到这个区域后，可直接 Ctrl+V 粘贴图片。点「添加图片」可多选，也可以把文件拖进这个区域。上传前会自动压缩。
       </p>
       {isActive && (
         <p className="text-[11px] text-accent-700 dark:text-accent-300">
