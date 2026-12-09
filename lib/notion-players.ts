@@ -2,6 +2,7 @@ import { Client } from "@notionhq/client";
 import type { PageObjectResponse } from "@notionhq/client/build/src/api-endpoints";
 import type { Player } from "@/types/player";
 import { PLAYER_PROPS } from "@/lib/notion-schema";
+import { withNotionRetry } from "@/lib/notion-retry";
 
 const notion = new Client({
   auth: process.env.NOTION_API_KEY,
@@ -51,6 +52,16 @@ function mapPageToPlayer(page: PageObjectResponse): Player {
 // 读取
 // ============================================================
 
+/**
+ * 获取所有玩家
+ *
+ * 与 getAllGames / getAllSessions 不同，这里最终失败仍然返回空数组：
+ * 玩家名单在详情页只是「新增对局」表单里的下拉选项，属于辅助数据。
+ * 为了它把整张详情页打成错误页不划算——桌游本身的数据更重要。
+ * 排行榜页因此可能短暂显示空榜单，刷新即可恢复。
+ *
+ * @param opts.strict 导出备份用，为 true 时失败直接抛
+ */
 export async function getAllPlayers(opts?: {
   strict?: boolean;
 }): Promise<Player[]> {
@@ -68,12 +79,14 @@ export async function getAllPlayers(opts?: {
   try {
     let cursor: string | null | undefined = undefined;
     do {
-      const response = await notion.databases.query({
-        database_id: PLAYERS_DB_ID,
-        sorts: [{ property: PLAYER_PROPS.name, direction: "ascending" }],
-        page_size: 100,
-        ...(cursor ? { start_cursor: cursor } : {}),
-      });
+      const response = await withNotionRetry(() =>
+        notion.databases.query({
+          database_id: PLAYERS_DB_ID,
+          sorts: [{ property: PLAYER_PROPS.name, direction: "ascending" }],
+          page_size: 100,
+          ...(cursor ? { start_cursor: cursor } : {}),
+        }),
+      );
       for (const page of response.results) {
         if (isFullPage(page)) {
           try {

@@ -3,6 +3,7 @@ import type { PageObjectResponse } from "@notionhq/client/build/src/api-endpoint
 import type { PlaySession, PlayerScore, ScoringTemplate } from "@/types/session";
 import { SESSION_PROPS } from "@/lib/notion-schema";
 import { parseSessionData, serializeSessionData } from "@/lib/session-data";
+import { isValidationError, withNotionRetry } from "@/lib/notion-retry";
 
 const notion = new Client({
   auth: process.env.NOTION_API_KEY,
@@ -13,14 +14,19 @@ const SESSIONS_DB_ID = process.env.NOTION_SESSIONS_DATABASE_ID ?? "";
 
 /**
  * 「游戏ID」列是否存在
- * 缓存结果，避免每次读写都检索库结构（同实例内有效）
+ *
+ * 读取路径（getSessionsByGame）不再探测：直接用带该列的过滤去查，
+ * 列不存在时 Notion 回 validation_error，再降级。探测那一次请求纯属浪费。
+ * 只有写入路径（createSession）还用它——写失败会留下半条记录，宁可先探一次。
  */
 let gameIdColumnState: boolean | null = null;
 
 async function supportsGameIdColumn(): Promise<boolean> {
   if (gameIdColumnState !== null) return gameIdColumnState;
   try {
-    const db = await notion.databases.retrieve({ database_id: SESSIONS_DB_ID });
+    const db = await withNotionRetry(() =>
+      notion.databases.retrieve({ database_id: SESSIONS_DB_ID }),
+    );
     gameIdColumnState =
       "properties" in db &&
       SESSION_PROPS.gameId in (db.properties as Record<string, unknown>);
@@ -126,7 +132,9 @@ function mapPageToSession(page: PageObjectResponse): PlaySession {
 
 /**
  * 获取所有对局记录
- * @param opts.strict 为 true 时，查询失败会抛错而不是返回部分数据（导出备份用）
+ *
+ * 环境变量缺失返回空数组；API 调用失败重试后抛出（见 getAllGames 的说明）。
+ * @param opts.strict 保留兼容导出备份的调用方式，行为已与默认一致
  */
 export async function getAllSessions(opts?: {
   strict?: boolean;
@@ -146,12 +154,14 @@ export async function getAllSessions(opts?: {
     let cursor: string | null | undefined = undefined;
 
     do {
-      const response = await notion.databases.query({
-        database_id: SESSIONS_DB_ID,
-        sorts: [{ property: SESSION_PROPS.date, direction: "descending" }],
-        page_size: 100,
-        ...(cursor ? { start_cursor: cursor } : {}),
-      });
+      const response = await withNotionRetry(() =>
+        notion.databases.query({
+          database_id: SESSIONS_DB_ID,
+          sorts: [{ property: SESSION_PROPS.date, direction: "descending" }],
+          page_size: 100,
+          ...(cursor ? { start_cursor: cursor } : {}),
+        }),
+      );
 
       for (const page of response.results) {
         if (isFullPage(page)) {
@@ -166,8 +176,43 @@ export async function getAllSessions(opts?: {
     } while (cursor);
   } catch (err) {
     console.error("[Notion Sessions] getAllSessions failed:", err);
-    if (strict) throw err;
+    throw err;
   }
+
+  return sessions;
+}
+
+/**
+ * 按给定过滤条件分页拉取对局记录
+ * 瞬时错误（限流 / 5xx / 网络）在这里退避重试，不往上抛
+ */
+async function querySessions(filter: unknown): Promise<PlaySession[]> {
+  const sessions: PlaySession[] = [];
+  let cursor: string | null | undefined = undefined;
+
+  do {
+    const response = await withNotionRetry(() =>
+      notion.databases.query({
+        database_id: SESSIONS_DB_ID,
+        filter: filter as never,
+        sorts: [{ property: SESSION_PROPS.date, direction: "descending" }],
+        page_size: 100,
+        ...(cursor ? { start_cursor: cursor } : {}),
+      }),
+    );
+
+    for (const page of response.results) {
+      if (isFullPage(page)) {
+        try {
+          sessions.push(mapPageToSession(page));
+        } catch {
+          // skip
+        }
+      }
+    }
+
+    cursor = response.next_cursor;
+  } while (cursor);
 
   return sessions;
 }
@@ -181,54 +226,46 @@ export async function getSessionsByGame(
   gameId: string,
   gameTitle: string,
 ): Promise<PlaySession[]> {
-  const sessions: PlaySession[] = [];
-
   if (!SESSIONS_DB_ID || !process.env.NOTION_API_KEY) {
-    return sessions;
+    return [];
   }
 
-  const useId = !!gameId && (await supportsGameIdColumn());
-  const filter = useId
-    ? {
-        or: [
-          { property: SESSION_PROPS.gameId, rich_text: { equals: gameId } },
-          { property: SESSION_PROPS.gameTitle, title: { equals: gameTitle } },
-        ],
+  const byId = {
+    or: [
+      { property: SESSION_PROPS.gameId, rich_text: { equals: gameId } },
+      { property: SESSION_PROPS.gameTitle, title: { equals: gameTitle } },
+    ],
+  };
+  const byTitle = {
+    property: SESSION_PROPS.gameTitle,
+    title: { equals: gameTitle },
+  };
+
+  // 直接用带「游戏ID」的 or 过滤去查；列不存在时 Notion 会回 validation_error，
+  // 这时降级成只按名称查，并把结论记下来。
+  // 原先每次都先 databases.retrieve 探一遍表结构，详情页因此白白多打一次 Notion
+  // —— 内部集成只有 3 req/s，这是偶发 404 的推手之一。
+  if (gameId && gameIdColumnState !== false) {
+    try {
+      const result = await querySessions(byId);
+      gameIdColumnState = true;
+      return result;
+    } catch (err) {
+      if (!isValidationError(err)) {
+        // 限流 / 5xx 已经重试过了还是失败：详情页照常渲染，只是这一栏暂时空着
+        console.error("[Notion Sessions] getSessionsByGame failed:", err);
+        return [];
       }
-    : {
-        property: SESSION_PROPS.gameTitle,
-        title: { equals: gameTitle },
-      };
+      gameIdColumnState = false;
+    }
+  }
 
   try {
-    let cursor: string | null | undefined = undefined;
-
-    do {
-      const response = await notion.databases.query({
-        database_id: SESSIONS_DB_ID,
-        filter: filter as never,
-        sorts: [{ property: SESSION_PROPS.date, direction: "descending" }],
-        page_size: 100,
-        ...(cursor ? { start_cursor: cursor } : {}),
-      });
-
-      for (const page of response.results) {
-        if (isFullPage(page)) {
-          try {
-            sessions.push(mapPageToSession(page));
-          } catch {
-            // skip
-          }
-        }
-      }
-
-      cursor = response.next_cursor;
-    } while (cursor);
+    return await querySessions(byTitle);
   } catch (err) {
     console.error("[Notion Sessions] getSessionsByGame failed:", err);
+    return [];
   }
-
-  return sessions;
 }
 
 // ============================================================

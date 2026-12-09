@@ -1,7 +1,9 @@
 import { Client } from "@notionhq/client";
+import { cache } from "react";
 import type { PageObjectResponse } from "@notionhq/client/build/src/api-endpoints";
 import type { BoardGame } from "@/types/game";
 import { BGG_URL_ALIASES, GAME_PROPS } from "@/lib/notion-schema";
+import { isNotFoundError, withNotionRetry } from "@/lib/notion-retry";
 
 // ============================================================
 // Notion 客户端初始化
@@ -187,7 +189,13 @@ function mapPageToGame(page: PageObjectResponse): BoardGame {
 
 /**
  * 获取所有桌游列表
- * @param opts.strict 为 true 时，查询失败会抛错而不是返回部分数据（导出备份用）
+ *
+ * 环境变量缺失时返回空数组（本地没配 Notion 也能跑起来）；
+ * 但 API 调用失败（限流 / 5xx / fetch failed）一律重试后抛出，
+ * 让错误边界渲染「加载失败」——以前是吞掉错误返回空数组，
+ * 于是 93 款桌游会显示成「还没有桌游」。
+ *
+ * @param opts.strict 保留兼容导出备份的调用方式，行为已与默认一致
  */
 export async function getAllGames(opts?: { strict?: boolean }): Promise<BoardGame[]> {
   const strict = opts?.strict ?? false;
@@ -205,12 +213,14 @@ export async function getAllGames(opts?: { strict?: boolean }): Promise<BoardGam
     let cursor: string | null | undefined = undefined;
 
     do {
-      const response = await notion.databases.query({
-        database_id: DATABASE_ID,
-        sorts: [{ property: GAME_PROPS.rating, direction: "descending" }],
-        page_size: 100,
-        ...(cursor ? { start_cursor: cursor } : {}),
-      });
+      const response = await withNotionRetry(() =>
+        notion.databases.query({
+          database_id: DATABASE_ID,
+          sorts: [{ property: GAME_PROPS.rating, direction: "descending" }],
+          page_size: 100,
+          ...(cursor ? { start_cursor: cursor } : {}),
+        }),
+      );
 
       for (const page of response.results) {
         if (isFullPage(page)) {
@@ -226,7 +236,7 @@ export async function getAllGames(opts?: { strict?: boolean }): Promise<BoardGam
     } while (cursor);
   } catch (err) {
     console.error("[Notion] getAllGames failed:", err);
-    if (strict) throw err;
+    throw err;
   }
 
   return games;
@@ -234,18 +244,28 @@ export async function getAllGames(opts?: { strict?: boolean }): Promise<BoardGam
 
 /**
  * 根据 slug（page ID）获取单个桌游详情
+ *
+ * 用 cache() 包一层：generateMetadata 和页面本体都调它，同一次请求内只打一次 Notion。
+ * 原来查两遍，白白多占一次限流配额（内部集成平均只有 3 req/s）。
+ *
+ * 返回 null 只代表「Notion 明确说这个页面不存在」；限流 / 5xx / 网络抖动一律抛出去，
+ * 由 error.tsx 渲染「加载失败，刷新重试」。以前这些都被 catch 成 null，
+ * 于是偶发的限流被显示成 404。
  */
-export async function getGameBySlug(slug: string): Promise<BoardGame | null> {
+export const getGameBySlug = cache(async function getGameBySlug(
+  slug: string,
+): Promise<BoardGame | null> {
   try {
-    const page = await notion.pages.retrieve({ page_id: slug });
-    if (isFullPage(page)) {
-      return mapPageToGame(page);
-    }
-    return null;
-  } catch {
-    return null;
+    const page = await withNotionRetry(() =>
+      notion.pages.retrieve({ page_id: slug }),
+    );
+    return isFullPage(page) ? mapPageToGame(page) : null;
+  } catch (err) {
+    if (isNotFoundError(err)) return null;
+    console.error("[Notion] getGameBySlug failed:", err);
+    throw err;
   }
-}
+});
 
 /**
  * 获取所有标签（用于筛选栏）

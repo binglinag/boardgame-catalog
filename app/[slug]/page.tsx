@@ -59,6 +59,9 @@ export default async function GamePage({ params }: Props) {
     getAllPlayers(),
   ]);
 
+  // getGameBySlug 返回 null 只有一种含义：Notion 明确回 object_not_found。
+  // 限流 / 5xx / 网络抖动它会直接抛，由 error.tsx 渲染「刷新重试」——
+  // 以前这些都被吞成 null，于是偶发的限流被显示成 404。
   if (!game) {
     notFound();
   }
