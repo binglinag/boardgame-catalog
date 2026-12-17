@@ -177,6 +177,12 @@ function mapPageToGame(page: PageObjectResponse): BoardGame {
     coverUrl,
     extraImages: getAllFiles(props[GAME_PROPS.extraImages]),
     bggUrl: getUrlByNames(props, BGG_URL_ALIASES),
+    rulebook: {
+      url: getUrl(props[GAME_PROPS.rulebookUrl]),
+      edition: getRichText(props[GAME_PROPS.rulebookEdition]).trim(),
+      // 私人附件只在 Notion 内查看，避免把临时下载地址发给网站访客。
+      hasAttachment: !!getFiles(props[GAME_PROPS.rulebookFiles]),
+    },
     price: getNumber(props[GAME_PROPS.price]),
     priceNotes: getRichText(props[GAME_PROPS.priceNotes]),
     review: getRichText(props[GAME_PROPS.review]),

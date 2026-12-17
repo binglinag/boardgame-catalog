@@ -8,6 +8,7 @@ import Leaderboard from "./leaderboard";
 import SessionRecord from "./session-record";
 import PriceToggle from "./price-toggle";
 import ImageGallery from "./image-gallery";
+import RulebookLinks from "./rulebook-links";
 import { bggIdOf, formatDay, formatNumber } from "@/lib/catalog-format";
 
 interface Props {
@@ -216,6 +217,8 @@ export default function GameDetail({ game, sessions, allPlayers }: Props) {
               </blockquote>
             </div>
           )}
+
+          <RulebookLinks game={game} />
 
           {/* BGG 链接 */}
           {game.bggUrl && (

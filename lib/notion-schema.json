@@ -19,6 +19,9 @@
       "cover": "封面图",
       "extraImages": "相关图片",
       "bggUrl": "BGG链接",
+      "rulebookUrl": "规则书链接",
+      "rulebookEdition": "规则书版本",
+      "rulebookFiles": "规则书附件",
       "price": "购买价格",
       "priceNotes": "价格备注",
       "review": "个人评价"
