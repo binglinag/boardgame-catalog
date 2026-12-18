@@ -1,14 +1,19 @@
-import { getOriginalFile } from "@/lib/notion";
+import { cookies } from "next/headers";
+import { readerCookie, validReader } from "@/lib/reader-session";
+import { getRulebookFile } from "@/lib/notion";
 import { isNotFoundError } from "@/lib/notion-retry";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const missing = () => new Response(null, { status: 404 });
+  const missing = () => new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
   if (!/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(slug)) return missing();
   try {
-    const url = await getOriginalFile(slug);
+    const signedIn = validReader((await cookies()).get(readerCookie)?.value);
+    const text = new URL(request.url).searchParams.get("version") === "text";
+    if (text && !signedIn) return missing();
+    const url = await getRulebookFile(slug, signedIn, text);
     if (!url) return missing();
     // Stream the uploaded PDF without exposing a temporary Notion URL or accepting a client URL.
     const pdf = await fetch(url, { cache: "no-store", signal: request.signal });

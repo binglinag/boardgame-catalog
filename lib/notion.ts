@@ -145,7 +145,7 @@ function getAllFiles(prop: unknown): string[] {
 // Notion Page → BoardGame 映射
 // ============================================================
 
-// 仅允许桌游库中明确标注来源、语言的原版 PDF。旧文字附件永不作为阅读器文件。
+// 仅允许桌游库中明确标注来源、语言的原版 PDF。
 function originalMetadata(page: PageObjectResponse) {
   if (page.parent.type !== "database_id" || !DATABASE_ID ||
       page.parent.database_id.replaceAll("-", "") !== DATABASE_ID.replaceAll("-", "")) return null;
@@ -162,9 +162,17 @@ function originalMetadata(page: PageObjectResponse) {
   } catch { return null; }
 }
 
-export async function getOriginalFile(id: string) {
+export async function getRulebookFile(id: string, signedIn: boolean, text: boolean) {
   const page = await withNotionRetry(() => notion.pages.retrieve({ page_id: id }));
-  if (!isFullPage(page) || page.archived || !originalMetadata(page)?.readable) return null;
+  if (!isFullPage(page) || page.archived || !DATABASE_ID || page.parent.type !== "database_id" ||
+    page.parent.database_id.replaceAll("-", "") !== DATABASE_ID.replaceAll("-", "")) return null;
+  if (text) {
+    const files = page.properties[GAME_PROPS.rulebookFiles];
+    const file = files?.type === "files" ? files.files[0] : undefined;
+    return signedIn && file?.type === "file" && /\.pdf$/i.test(file.name) ? file.file.url : null;
+  }
+  const original = originalMetadata(page);
+  if (!original || (!signedIn && !original.readable)) return null;
   return getFiles(page.properties[GAME_PROPS.originalFiles]);
 }
 
@@ -205,7 +213,7 @@ function mapPageToGame(page: PageObjectResponse): BoardGame {
       original: originalMetadata(page),
       url: getUrl(props[GAME_PROPS.rulebookUrl]),
       edition: getRichText(props[GAME_PROPS.rulebookEdition]).trim(),
-      // 私人附件只在 Notion 内查看，避免把临时下载地址发给网站访客。
+      // 仅返回附件状态，临时地址保留在服务端。
       hasAttachment: !!getFiles(props[GAME_PROPS.rulebookFiles]),
     },
     price: getNumber(props[GAME_PROPS.price]),

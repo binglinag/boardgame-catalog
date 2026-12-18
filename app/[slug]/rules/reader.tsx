@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { logout } from "./session";
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import styles from "./reader.module.css";
 
-type Props = { id: string; title: string; source: string; language: string; backup: string | null };
+type Props = { id: string; title: string; source: string; language: string; text: boolean; signedIn: boolean; backup: string | null };
 type Sheet = { pdf: PDFPageProxy; ratio: number };
 
 function SheetCanvas({ sheet }: { sheet: Sheet }) {
@@ -55,7 +56,7 @@ function SheetCanvas({ sheet }: { sheet: Sheet }) {
   );
 }
 
-export default function Reader({ id, title, source, language, backup }: Props) {
+export default function Reader({ id, title, source, language, backup, text, signedIn }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [sheets, setSheets] = useState<Sheet[]>([]);
@@ -64,7 +65,7 @@ export default function Reader({ id, title, source, language, backup }: Props) {
   const [zoom, setZoom] = useState(100);
   const [canFull, enableFull] = useState(false);
   const [full, setFull] = useState(false);
-  const path = `/${id}/rules/pdf`;
+  const path = `/${id}/rules/pdf` + (text ? "?version=text" : "");
   const key = `reader:${id}:${source}`;
 
   useEffect(() => {
@@ -152,14 +153,15 @@ export default function Reader({ id, title, source, language, backup }: Props) {
     <div ref={root} className={styles.reader}>
       <div className={styles.top}>
         <Link href={`/${id}`}>‹ 返回</Link>
-        <div><strong>{title}</strong><small>{language} · 原版规则书</small></div>
-        {backup && <a href={backup} target="_blank" rel="noopener noreferrer">文字版</a>}
+        <div><strong>{title}</strong><small>{language} · {text ? "文字版" : "原版规则书"}</small></div>
+        {backup && <a href={backup} target={backup.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer">{text ? "原版" : "文字版"}</a>}
+        {signedIn && <form action={logout}><button>退出</button></form>}
         {canFull &&
           <button onClick={() => void (full ? document.exitFullscreen() : root.current!.requestFullscreen()).catch(() => {})}>{full ? "退出全屏" : "全屏"}</button>}
       </div>
       <div role="region" aria-label="连续阅读" ref={scroller} className={styles.scroll}>
         {!sheets.length ? <div role="status" className={styles.status}>{error ?
-          <>未能加载规则书。<a href={source} target="_blank" rel="noreferrer">访问来源</a></> : "正在加载规则书…"}</div> :
+          <>加载失败，请刷新页面检查登录状态。<a href={source} target="_blank" rel="noreferrer">访问来源</a></> : "正在加载规则书…"}</div> :
           <div style={{ width: `min(${zoom}%, ${zoom * 9}px)`, margin: "auto" }}>
             {sheets.map(s => <SheetCanvas key={s.pdf.pageNumber} sheet={s} />)}
           </div>}
