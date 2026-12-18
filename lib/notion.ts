@@ -1,3 +1,4 @@
+import { mayReadOriginal } from "@/lib/rulebook-access";
 import { Client } from "@notionhq/client";
 import { cache } from "react";
 import type { PageObjectResponse } from "@notionhq/client/build/src/api-endpoints";
@@ -144,6 +145,29 @@ function getAllFiles(prop: unknown): string[] {
 // Notion Page → BoardGame 映射
 // ============================================================
 
+// 仅允许桌游库中明确标注来源、语言的原版 PDF。旧文字附件永不作为阅读器文件。
+function originalMetadata(page: PageObjectResponse) {
+  if (page.parent.type !== "database_id" || !DATABASE_ID ||
+      page.parent.database_id.replaceAll("-", "") !== DATABASE_ID.replaceAll("-", "")) return null;
+  const props = page.properties;
+  const language = getRichText(props[GAME_PROPS.originalLanguage]).trim();
+  const source = getUrl(props[GAME_PROPS.originalSource]);
+  const files = props[GAME_PROPS.originalFiles];
+  const file = files?.type === "files" ? files.files[0] : undefined;
+  if (!language || !source || !file || file.type !== "file" || !/\.pdf$/i.test(file.name)) return null;
+  try {
+    const url = new URL(source);
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    return { language, source: url.href, readable: mayReadOriginal(page.id, url.href, file.file.url) };
+  } catch { return null; }
+}
+
+export async function getOriginalFile(id: string) {
+  const page = await withNotionRetry(() => notion.pages.retrieve({ page_id: id }));
+  if (!isFullPage(page) || page.archived || !originalMetadata(page)?.readable) return null;
+  return getFiles(page.properties[GAME_PROPS.originalFiles]);
+}
+
 function mapPageToGame(page: PageObjectResponse): BoardGame {
   const props = page.properties as Record<string, unknown>;
 
@@ -178,6 +202,7 @@ function mapPageToGame(page: PageObjectResponse): BoardGame {
     extraImages: getAllFiles(props[GAME_PROPS.extraImages]),
     bggUrl: getUrlByNames(props, BGG_URL_ALIASES),
     rulebook: {
+      original: originalMetadata(page),
       url: getUrl(props[GAME_PROPS.rulebookUrl]),
       edition: getRichText(props[GAME_PROPS.rulebookEdition]).trim(),
       // 私人附件只在 Notion 内查看，避免把临时下载地址发给网站访客。

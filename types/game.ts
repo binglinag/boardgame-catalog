@@ -25,6 +25,7 @@ export interface BoardGame {
   extraImages: string[];        // 相关图片
   bggUrl: string | null;
   rulebook: {
+    original?: { language: string; source: string; readable: boolean } | null;
     url: string | null;
     edition: string;
     hasAttachment: boolean;
