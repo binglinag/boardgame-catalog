@@ -24,12 +24,6 @@ export interface BoardGame {
   coverUrl: string | null;
   extraImages: string[];        // 相关图片
   bggUrl: string | null;
-  rulebook: {
-    original?: { language: string; source: string; readable: boolean } | null;
-    url: string | null;
-    edition: string;
-    hasAttachment: boolean;
-  };
   price: number | null;         // 购买价格
   priceNotes: string;           // 价格备注
   review: string;

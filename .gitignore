@@ -36,4 +36,3 @@ next-env.d.ts
 
 # 构建日志
 build.log
-/public/pdfjs/

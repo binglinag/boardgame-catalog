@@ -1,4 +1,3 @@
-import { mayReadOriginal } from "@/lib/rulebook-access";
 import { Client } from "@notionhq/client";
 import { cache } from "react";
 import type { PageObjectResponse } from "@notionhq/client/build/src/api-endpoints";
@@ -145,37 +144,6 @@ function getAllFiles(prop: unknown): string[] {
 // Notion Page → BoardGame 映射
 // ============================================================
 
-// 仅允许桌游库中明确标注来源、语言的原版 PDF。
-function originalMetadata(page: PageObjectResponse) {
-  if (page.parent.type !== "database_id" || !DATABASE_ID ||
-      page.parent.database_id.replaceAll("-", "") !== DATABASE_ID.replaceAll("-", "")) return null;
-  const props = page.properties;
-  const language = getRichText(props[GAME_PROPS.originalLanguage]).trim();
-  const source = getUrl(props[GAME_PROPS.originalSource]);
-  const files = props[GAME_PROPS.originalFiles];
-  const file = files?.type === "files" ? files.files[0] : undefined;
-  if (!language || !source || !file || file.type !== "file" || !/\.pdf$/i.test(file.name)) return null;
-  try {
-    const url = new URL(source);
-    if (url.protocol !== "https:" || url.username || url.password) return null;
-    return { language, source: url.href, readable: mayReadOriginal(page.id, url.href, file.file.url) };
-  } catch { return null; }
-}
-
-export async function getRulebookFile(id: string, signedIn: boolean, text: boolean) {
-  const page = await withNotionRetry(() => notion.pages.retrieve({ page_id: id }));
-  if (!isFullPage(page) || page.archived || !DATABASE_ID || page.parent.type !== "database_id" ||
-    page.parent.database_id.replaceAll("-", "") !== DATABASE_ID.replaceAll("-", "")) return null;
-  if (text) {
-    const files = page.properties[GAME_PROPS.rulebookFiles];
-    const file = files?.type === "files" ? files.files[0] : undefined;
-    return signedIn && file?.type === "file" && /\.pdf$/i.test(file.name) ? file.file.url : null;
-  }
-  const original = originalMetadata(page);
-  if (!original || (!signedIn && !original.readable)) return null;
-  return getFiles(page.properties[GAME_PROPS.originalFiles]);
-}
-
 function mapPageToGame(page: PageObjectResponse): BoardGame {
   const props = page.properties as Record<string, unknown>;
 
@@ -209,13 +177,6 @@ function mapPageToGame(page: PageObjectResponse): BoardGame {
     coverUrl,
     extraImages: getAllFiles(props[GAME_PROPS.extraImages]),
     bggUrl: getUrlByNames(props, BGG_URL_ALIASES),
-    rulebook: {
-      original: originalMetadata(page),
-      url: getUrl(props[GAME_PROPS.rulebookUrl]),
-      edition: getRichText(props[GAME_PROPS.rulebookEdition]).trim(),
-      // 仅返回附件状态，临时地址保留在服务端。
-      hasAttachment: !!getFiles(props[GAME_PROPS.rulebookFiles]),
-    },
     price: getNumber(props[GAME_PROPS.price]),
     priceNotes: getRichText(props[GAME_PROPS.priceNotes]),
     review: getRichText(props[GAME_PROPS.review]),
